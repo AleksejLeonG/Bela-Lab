@@ -228,6 +228,28 @@ class Dashboard:
                 continue
         return sorted(result, key=lambda item: item["modified"], reverse=True)
 
+    def library_progress(self):
+        """Derive archive summaries on demand without changing the stored format."""
+        progress = {}
+        for item in self.saved():
+            try:
+                path = self._path(item["id"])
+                if path.is_file():
+                    match = load_user_match(path)
+                    position = match.state
+                    progress[item["id"]] = {"revision": match.revision,
+                                            "score": position.score,
+                                            "tricks": len(position.completed_tricks),
+                                            "finished": position.winner is not None}
+                else:
+                    game = BotGame.loads(read_archive_text(self._bot_path(item["id"])))
+                    progress[item["id"]] = {"revision": game.revision,
+                                            "score": game.session.score if game.session else (0, 0),
+                                            "finished": game.session is not None and game.session.winner is not None}
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+        return progress
+
     def snapshot(self):
         with self.lock:
             return {"match": match_view(self.match), "saved": self.saved(), "mode":self.mode,
@@ -440,6 +462,8 @@ def make_server(dashboard: Dashboard, port=8765):
             path = urlsplit(self.path).path
             if path == "/api/state":
                 self._json(200, dashboard.snapshot())
+            elif path == "/api/library/progress":
+                self._json(200, dashboard.library_progress())
             elif path == "/api/review":
                 try:
                     self._json(200, dashboard.review(parse_qs(urlsplit(self.path).query).get("match_id", [None])[0]))
@@ -506,7 +530,7 @@ def make_server(dashboard: Dashboard, port=8765):
                 raw = ("const CROATIAN = " + json.dumps(CROATIAN, ensure_ascii=False) + ";").encode("utf-8")
                 self._headers(200, "text/javascript; charset=utf-8", len(raw))
                 self.wfile.write(raw)
-            elif path in ("/", "/app.js", "/deck.js", "/advice.js", "/trump.js", "/predeal.js", "/review.js", "/review_analysis.js", "/bot_play.js", "/bot_advice.js", "/live_scores.js", "/review_coach.js", "/review_coach_jobs.js", "/review_board.js", "/review_layout.js", "/knowledge.js", "/i18n.js", "/preferences.js", "/style.css", "/workspace.css", "/desktop.css", "/favicon.svg"):
+            elif path in ("/", "/app.js", "/deck.js", "/advice.js", "/trump.js", "/predeal.js", "/review.js", "/review_analysis.js", "/bot_play.js", "/bot_advice.js", "/live_scores.js", "/review_coach.js", "/review_coach_jobs.js", "/review_board.js", "/review_layout.js", "/knowledge.js", "/i18n.js", "/preferences.js", "/style.css", "/workspace.css", "/desktop.css", "/table-room.css", "/favicon.svg"):
                 file = WEB_ROOT / ("index.html" if path == "/" else path[1:])
                 raw = file.read_bytes()
                 content_type = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml"}[file.suffix]

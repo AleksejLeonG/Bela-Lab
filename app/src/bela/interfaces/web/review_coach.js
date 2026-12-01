@@ -114,7 +114,7 @@ function coachDecisionMarkup(frame,record){
   else if(a.exactTie){
     html+=`<p>${t(a.provenTie?"Your move is tied for first. The tied cards have the same outcome in each consistent layout.":"Your move is tied for first in the exact endgame model.")}</p>`;
   }else if(a.evaluated){
-    html+=`<div class="coach-versus"><div><small>${t("You played")}</small><strong>${e(cardLabel(a.played.card))}</strong></div><span>→</span><div><small>${t("Engine choice")}</small><strong>${e(cardLabel(a.leader.card))}</strong></div></div>`;
+    html+=`<div class="coach-versus"><div><small>${t("You played")}</small><strong>${e(cardLabel(a.played.card))}</strong></div><span>→</span><div><small>${t(["close","uncertain"].includes(a.kind)?"Highest estimate":"Engine choice")}</small><strong>${e(cardLabel(a.leader.card))}</strong></div></div>`;
     html+=a.metric==="match"?`<p>${t("Win match now")}: ${(100*a.played.our_match_win_probability).toFixed(1)}% → ${(100*a.leader.our_match_win_probability).toFixed(1)}%</p><p>${t("Lose match now")}: ${(100*a.played.opponent_match_win_probability).toFixed(1)}% → ${(100*a.leader.opponent_match_win_probability).toFixed(1)}%</p>`:`<p class="coach-gap"><strong>${number(a.gap)}</strong> ${t("estimated point difference between moves")}</p>`;
     html+=`<p>${t(a.kind==="leading"?"Your move leads this search; this is not proof that it is optimal.":a.kind==="opportunity"?
       "The paired comparison supports reviewing this alternative.":a.clear?

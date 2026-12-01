@@ -5,20 +5,31 @@ const botMode=()=>state.mode==="bots";
 const botContext=()=>({expected_id:state.bot?.id??null,expected_revision:state.bot?.revision??0});
 const botHandCard=(card,options)=>`<div class="bot-hand-card" data-bot-hand-card="${card}">${cardMarkup(card,options)}<div class="bot-card-estimate" aria-live="polite"></div></div>`;
 
-async function botAction(route,payload={}){
+async function botAction(route,payload={},onAccepted){
   if(busy)return;
   clearTimeout(botTimer);setBusy(true);
   try{
     state=await request(route,{...botContext(),...payload});
-    selectedPlay=null;$("error-banner").hidden=true;render();
+    if(route==="/api/bot/new")showEntry=false;
+    onAccepted?.();
   }catch(error){botPaused=true;showError(error.message);throw error;}
-  finally{setBusy(false);scheduleBotTurn();}
+  finally{setBusy(false);}
+  selectedPlay=null;$("error-banner").hidden=true;
+  try{render();}
+  catch(error){
+    botPaused=true;
+    if(!onAccepted)throw error;
+    console.error(error);
+    showError(t("Your match was saved. Resume it to return to the table."));
+    $("resume-saved").hidden=false;
+  }
+  finally{scheduleBotTurn();}
 }
 
 function scheduleBotTurn(){
   clearTimeout(botTimer);
   const m=state.match,b=state.bot;
-  if(!botMode()||!b||busy||botPaused||currentView!=="table"||b.declarations_pending||$("declarations-dialog")?.open||$("app-settings")?.open)return;
+  if(!botMode()||!b||busy||botPaused||currentView!=="table"||showEntry||$("table-inspector-sheet")?.open||b.declarations_pending||$("declarations-dialog")?.open||$("app-settings")?.open)return;
   if(b.calling){
     if(b.calling_player!==0)botTimer=setTimeout(()=>botAction("/api/bot/step").catch(()=>{}),b.caller!==null?2300:1400);
     return;
@@ -40,15 +51,11 @@ function renderBotMode(){
   });
   const panel=$("bot-controls");panel.hidden=!botMode();
   if(!botMode()){scheduleBotTurn();return;}
-  const existingHand=document.querySelector("#view-table .hand-panel");
-  if(existingHand?.parentElement===$("table-board"))document.querySelector("#view-table .board-panel").after(existingHand);
   $("edit-setup").hidden=true;$("undo").hidden=true;$("insert-first").disabled=true;
   const b=state.bot,m=state.match,e=escapeHtml;
   let html="";
   if(!b){
-    html=`<h2>${t("Play a real match")}</h2><p>${t("You and a bot partner face two opponents. Cards are dealt automatically; click a card when it is your turn.")}</p><button id="bot-start-empty" class="button primary full">${t("Start bot match")}</button>`;
-    $("table-board").innerHTML=`<div class="table-placeholder"><div class="empty-suit">♣</div><h3>${t("Your seat is ready")}</h3><p>${t("Start a bot match. No manual card entry needed.")}</p></div>`;
-    $("turn-message").textContent=t("Start a bot match to play.");
+    $("turn-message").textContent="";
   }else if(b.calling){
     const callingHand=sortedCards(new Set(b.hand));
     html=botCallingMarkup(b);
@@ -58,12 +65,12 @@ function renderBotMode(){
     $("hand-note").textContent=t("Your final two cards stay hidden until trump is called.");
     const faceDownCard=`<div class="bot-hand-card"><div class="playing-card talon-card" role="img" aria-label="${e(t("Face-down card"))}"><span aria-hidden="true">◆</span></div></div>`;
     $("my-hand").innerHTML=callingHand.map(card=>botHandCard(card,{disabled:true})).join("")+faceDownCard.repeat(2);
-    $("table-board").innerHTML=`<div class="calling-stage">${botCallingTimeline(b)}</div>`;
+    $("table-scene").innerHTML=`<div class="calling-stage">${botCallingTimeline(b)}</div>`;
     $("turn-message").textContent=b.caller!==null?t("Trump has been called. Revealing the final two cards next."):
       t("Calling position")+" "+b.position+" / 4 · "+t("Player")+" "+b.calling_player;
   }else{
     const finished=m.winner!==null,ended=m.phase!=="playing";
-    html=`<span class="section-kicker">${t("PLAY AGAINST BOTS")}</span><h2>${t(finished?"Match finished":ended?"Deal finished":m.next_player===0&&!b.awaiting_trick?"Your turn":"At the table")}</h2><p>${t(ended?"Every move has been saved. Open Analysis to review your decisions.":m.next_player===0?"Choose a legal card from your hand.":botPaused?"Bots are paused.":"Waiting for the next player.")}</p>`;
+    html="";
     if(ended)html+=`<div class="bot-result"><strong>${m.score.join(" – ")}</strong><span>${t("Match score")}</span>${m.result?.recorded?`<p>${t("This deal")}: ${m.result.recorded.join(" – ")}</p>`:""}</div>${!finished?`<button id="bot-next" class="button primary full">${t("Next deal")}</button>`:""}<button id="bot-review" class="button secondary full">${t("Review this match")}</button>`;
     if(!ended&&!b.declarations_pending)html+=`<section id="bot-live-advice" class="bot-live-advice" aria-live="polite"></section>`;
     else if(!ended)html+=`<button id="bot-pause" class="button secondary full">${t(botPaused?"Resume bots":"Pause bots")}</button>`;
@@ -75,22 +82,21 @@ function renderBotMode(){
       $("turn-message").textContent=t("Trick winner")+": "+t("Player")+" "+last.winner+" · "+last.points+" "+t("card points");
     }else if(!ended)$("turn-message").textContent=t(m.next_player===0?"Your turn. Click a legal card in your hand.":botPaused?"Bots are paused.":"A bot is choosing its card…");
     if(b.declarations_pending){
-      $("table-board").querySelector(".table-declaration-stage")?.remove();
-      html=`<h2>${t("Declarations")}</h2><p>${t("Review the public declarations before the first trick. Only the winning team's meld cards are revealed.")}</p><button id="bot-start-play" class="button primary full">${t("Confirm declarations and play")}</button>`;
+      $("table-scene").replaceChildren();
+      html=`<button id="bot-start-play" class="button primary full">${t("Confirm declarations and play")}</button>`;
       $("phase-badge").textContent=t("Declarations");
       $("turn-message").textContent=t("Review declarations, then confirm to start play.");
-      $("table-board").insertAdjacentHTML("beforeend",`<div class="table-declaration-stage">${botDeclarationsMarkup(b,m)}</div>`);
+      $("table-scene").insertAdjacentHTML("beforeend",`<div class="table-declaration-stage">${botDeclarationsMarkup(b,m)}</div>`);
     }
   }
   panel.innerHTML=html;
   const publicMelds=panel.querySelector(".bot-declarations"),liveAdvice=panel.querySelector("#bot-live-advice");
   if(publicMelds&&liveAdvice)panel.insertBefore(publicMelds,liveAdvice);
-  $("bot-start-empty")?.addEventListener("click",openBotSetup);
   panel.querySelectorAll("[data-bot-call]").forEach(button=>button.onclick=action(()=>botAction("/api/bot/call",{suit:button.dataset.botCall})));
   $("bot-pass")?.addEventListener("click",action(()=>botAction("/api/bot/call",{suit:null})));
   $("bot-next")?.addEventListener("click",action(()=>botAction("/api/bot/next")));
   $("bot-review")?.addEventListener("click",()=>{reviewMatchId=m.id;switchView("review");});
-  $("bot-pause")?.addEventListener("click",()=>{botPaused=!botPaused;renderBotMode();});
+  $("bot-pause")?.addEventListener("click",()=>{botPaused=!botPaused;render();});
   $("bot-start-play")?.addEventListener("click",action(()=>botAction("/api/bot/step")));
   $("next-deal").hidden=true;
   $("bot-show-declarations")?.remove();
@@ -101,12 +107,10 @@ function renderBotMode(){
     };
   }
   if($("declarations-dialog").open)renderDeclarationsDialog();
-  const handPanel=document.querySelector("#view-table .hand-panel");
-  if(handPanel)$("table-board").append(handPanel);
   $("my-hand").style.setProperty("--hand-count",Math.max(1,$("my-hand").children.length));
   scheduleBotTurn();
   syncBotAdvice();
-  if(typeof renderAppWorkspace==="function")renderAppWorkspace();
+
 }
 
 function botCallingTimeline(b){
@@ -143,8 +147,7 @@ function initBotPlay(){
   }));
   $("bot-form").onsubmit=action(async event=>{
     event.preventDefault();botPaused=false;
-    await botAction("/api/bot/new",{name:$("bot-name").value,profile:$("bot-profile").value});
-    $("bot-dialog").close();
+    await botAction("/api/bot/new",{name:$("bot-name").value,profile:$("bot-profile").value},()=>$("bot-dialog").close());
   });
 }
 

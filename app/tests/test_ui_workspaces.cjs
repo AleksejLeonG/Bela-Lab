@@ -17,6 +17,7 @@ const base = process.env.BELA_UI_URL || 'http://127.0.0.1:8778';
     const before=await (await page.request.get(base+'/api/state')).json();
     await page.goto(base+'/?desktop=1');
     await page.waitForFunction(()=>appLoaded,{},{timeout:90000});
+    if(await page.locator('#app-resume').count())await page.locator('#app-resume').click();
     async function geometry(view) {
       const size=await page.evaluate(()=>({width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight}));
       assert.ok(size.scrollWidth<=size.width+1, `${view}: horizontal overflow ${JSON.stringify(size)}`);
@@ -28,9 +29,11 @@ const base = process.env.BELA_UI_URL || 'http://127.0.0.1:8778';
       await geometry('play');
     }
     await page.setViewportSize({width:1440,height:900});
+    await page.locator('#table-inspector-open').click();
     await page.locator('[data-inspector-tab=advice]').focus();
     await page.keyboard.press('ArrowRight');
     assert.equal(await page.locator('[data-inspector-tab=scores]').getAttribute('aria-selected'),'true');
+    await page.keyboard.press('Escape');
     await page.keyboard.press('Control+,');
     assert.ok(await page.locator('label[for=language-select]').isVisible());
     await page.locator('#language-select').selectOption('hr');
@@ -61,7 +64,7 @@ const base = process.env.BELA_UI_URL || 'http://127.0.0.1:8778';
       }
     }
     await page.keyboard.press('Control+1');
-    await page.locator('.app-tools-toggle').click();
+    await page.locator('#app-session-context').click();
     await page.locator('#app-settings-open').click();
     assert.ok(await page.locator('#app-settings').isVisible());
     await page.keyboard.press('Escape');

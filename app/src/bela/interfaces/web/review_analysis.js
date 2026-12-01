@@ -107,7 +107,7 @@ function renderReviewEngine(){
 }
 
 
-async function openReviewVariation(frame){
+async function openReviewVariation(frame,startCard){
   const identity=reviewIdentity(), e=escapeHtml;
   const title=t("Try an alternate move");
   showLiveDetails(title, `<p>${t("Each line uses the same sampled deal. Opponent cards and future moves are simulated.")}</p>
@@ -116,7 +116,8 @@ async function openReviewVariation(frame){
     <p id="variation-status" role="status"></p><div id="variation-board"></div>
     <div class="variation-controls"><button id="variation-prev" class="button secondary">← ${t("Previous move")}</button><button id="variation-next" class="button secondary">${t("Next move")} →</button></div>`);
   const dialog=$("live-details-dialog"), picker=$("variation-card"), next=$("variation-next"), prev=$("variation-prev"), resample=$("variation-resample");
-  picker.value=frame.legal_cards.find(card=>card!==frame.played.card)||frame.played.card;
+  picker.value=frame.legal_cards.includes(startCard)?startCard:frame.legal_cards.find(card=>card!==frame.played.card)||frame.played.card;
+  const own=reviewData.deals[reviewDeal].setup.player;
   let data=null,step=-1,seed=42;
   const draw=()=>{
     const branch=data?.branches.find(row=>row.card===picker.value);
@@ -127,7 +128,7 @@ async function openReviewVariation(frame){
     const hand=move?.hand||frame.hand_before;
     const score=branch.recorded;
     $("variation-board").innerHTML=`<h3>${move?`${t("Trick")} ${move.trick_number} · ${t("Player")} ${move.player} · ${e(cardLabel(move.card))}`:t("Before the move")}</h3>
-      <div class="variation-trick">${trick.plays.map(play=>`<div>${cardMarkup(play.card,{table:true,disabled:true})}<small>${t("Player")} ${play.player}</small></div>`).join("")}</div>
+      <div class="table-board variation-trick">${trickCardsMarkup(trick.plays,own)}</div>
       ${trick.winner!==undefined?`<p>${t("Trick winner")}: ${t("Player")} ${trick.winner} · ${trick.points} ${t("card points")}</p>`:""}
       <h3>${t("Your hand")}</h3><div class="variation-hand">${hand.map(card=>cardMarkup(card,{disabled:true})).join("")}</div>
       <p>${t("Simulated deal score")}: <strong>${score[data.our_team]} – ${score[1-data.our_team]}</strong></p>`;

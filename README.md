@@ -1,16 +1,15 @@
-# Bela Lab 1.0.0
+# Bela Lab 1.0.1
 
 Bela Lab is a free Windows desktop app for playing, tracking and reviewing
 four-player Croatian Bela. Games and analysis run on your computer.
 
 ## Run the Windows app
 
-**[Download Bela Lab 1.0.0 Setup for Windows](https://github.com/AleksejLeonG/Bela-Lab/releases/download/v1.0.0/Bela-Lab-1.0.0-Windows-x64-Setup.exe)** · [Release notes and checksums](https://github.com/AleksejLeonG/Bela-Lab/releases/tag/v1.0.0)
+**[Download Bela Lab 1.0.1 Setup for Windows](https://github.com/AleksejLeonG/Bela-Lab/releases/download/v1.0.1/Bela-Lab-1.0.1-Windows-x64-Setup.exe)** · [Release notes and checksums](https://github.com/AleksejLeonG/Bela-Lab/releases/tag/v1.0.1)
 
-![Bela Lab in dark mode with a Hungarian deck and side-by-side opening lead estimates](docs/images/bela-lab-play.png)
+![Bela Lab showing an opening hand with the illustrated Hungarian deck](docs/images/bela-lab-play.png)
 
-*Opening advice during a demo match. The app compares expected deal points,
-contract odds, and who might take the first trick.*
+*An opening hand in bot play. Open Coach to compare legal moves and see their estimates.*
 
 Download Setup from the release and follow the wizard. Then open
 **Bela Lab** from the Start menu.
@@ -20,7 +19,7 @@ notes, and preferences.
 
 The app requires Windows capable of running x64 programs and
 [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
-Setup is unsigned. The [release page](https://github.com/AleksejLeonG/Bela-Lab/releases/tag/v1.0.0)
+Setup is unsigned. The [release page](https://github.com/AleksejLeonG/Bela-Lab/releases/tag/v1.0.1)
 also offers a portable ZIP if you prefer to run the app from an extracted folder.
 
 - **Play against bots** to practice a full match, from trump calling to scoring.

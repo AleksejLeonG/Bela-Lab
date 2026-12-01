@@ -7,6 +7,7 @@ from time import monotonic, sleep
 import unittest
 from unittest.mock import patch
 
+from bela import __version__
 from bela.interfaces.dashboard import Dashboard, StaleRevision, make_server
 from bela.paths import EXAMPLES_ROOT
 from bela.storage.persistence import InvalidSaveError
@@ -139,7 +140,7 @@ class HttpDashboardTests(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertTrue(json.loads(body)["text"].startswith("# Bela Lab"))
         self.assertEqual(self.request("GET", "/api/legal/other")[0], 404)
-        self.assertEqual(json.loads(self.request("GET", "/api/state")[2])["version"], "1.0.0")
+        self.assertEqual(json.loads(self.request("GET", "/api/state")[2])["version"], __version__)
         for path in ("/review_coach.js", "/review_coach_jobs.js"):
             status, headers, body = self.request("GET", path)
             self.assertEqual(status, 200)

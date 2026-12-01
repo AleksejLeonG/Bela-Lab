@@ -11,7 +11,8 @@ let state = {match:null, saved:[]};
 let appInspectorTab="advice",appEndedKey=null,appPhase=null,appLoaded=false,appLastView=null;
 let currentView = "table", currentTab = "play", selectedPlay = null, busy = false;
 let setupMode = "new", setupCards = new Set(), meldCards = new Set(), editCards = new Set(), editAction = null;
-let toastTimer;
+let toastTimer,showEntry=false,lastHandFocus=null;
+const compactTable=matchMedia("(max-width:1100px), (max-height:750px)");
 const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const red = code => code[0] === "H" || code[0] === "D";
 const cardLabel = code => `${suitNames()[code[0]]} ${code.split("_")[1]}`;
@@ -19,6 +20,7 @@ const sortedCards = set => DECK.filter(code => set.has(code));
 const context = () => ({expected_id:state.match?.id ?? null, expected_revision:state.match?.revision ?? 0});
 
 function showError(message) {
+  $("resume-saved").hidden = true;
   $("error-text").textContent = message;
   $("error-banner").hidden = false;
 }
@@ -55,6 +57,7 @@ async function mutate(path, payload = {}, message = t("Change saved.")) {
   try {
     const previousKey = state.match ? `${state.match.id}:${state.match.deal_number}` : null;
     state = await request(path, payload);
+    if(["/api/demo","/api/load","/api/new","/api/import"].includes(path))showEntry=false;
     if (previousKey !== `${state.match?.id}:${state.match?.deal_number}`) meldCards = new Set();
     selectedPlay = null;
     $("play-bela").checked = false;
@@ -94,6 +97,7 @@ function switchView(view) {
     reviewDirty=false;
   }
   if(currentView==="review"&&view!=="review"){stopGameReview();abandonReviewAnalysis();}
+  if(view!=="table")$("table-inspector-sheet")?.close();
   currentView = view;
   document.body.classList.toggle("analysis-mode",view==="review");
   document.body.classList.toggle("live-mode",view==="table");
@@ -120,6 +124,7 @@ function switchView(view) {
   if(view==="advice")renderAdvice();
   if(view==="trump")renderTrump();
   if(view==="review")loadReview();
+  if(view==="saved")refreshLibrary();
   scheduleBotTurn();
   if(view==="table")syncBotAdvice();
   renderAppWorkspace();
@@ -157,7 +162,23 @@ function render() {
   renderBotMode();
   renderLiveScores();
   renderAppWorkspace();
+  animateTableTransition();
 }
+
+function seatName(player,own){
+  return t(["You","Right opponent","Partner","Left opponent"][(player-own+4)%4]);
+}
+function tableSeatMarkup({offset,player,active,count,flags=[]}){
+  const positions=["bottom","right","top","left"];
+  const role=t(offset===0?"You":offset===2?"Partner":offset===1?"Right opponent":"Left opponent");
+  const backs=offset&&count?'<span class="seat-cards" aria-hidden="true">'+
+    "<i></i>".repeat(Math.min(count,8))+'</span>':"";
+  return '<div class="seat '+positions[offset]+(active?' on-turn':'')+'">'+backs+
+    '<span class="avatar" aria-hidden="true">'+player+'</span><div class="seat-identity"><div class="seat-name">'+role+
+    ' <span>· '+player+'</span></div><div class="seat-meta">'+count+' '+t("cards")+(flags.length?" · "+flags.join(" · "):"")+
+    '</div></div></div>';
+}
+
 function trickCardsMarkup(plays, own){
   const seatPositions=["bottom","right","top","left"];
   return plays.map(({player,card})=>{
@@ -173,8 +194,6 @@ function trickCardsMarkup(plays, own){
 
 function renderBoard() {
   const m = state.match;
-  const handPanel=document.querySelector("#view-table .hand-panel");
-  if(handPanel?.parentElement===$("table-board"))document.querySelector("#view-table .board-panel").after(handPanel);
   const contract=$("table-contract");
   contract.hidden=!m||botMode()&&state.bot?.calling;
   if(m&&!contract.hidden){
@@ -183,34 +202,48 @@ function renderBoard() {
     contract.innerHTML=`<div class="table-contract-trump"><span>${t("Trump")}</span><strong>${suitMarkup(m.setup.trump)} ${escapeHtml(suitNames()[m.setup.trump])}</strong></div><div><span>${t("Called by")}</span><strong>${role} · ${t("Player")} ${caller}</strong></div><div><span>${t("Calling position")}</span><strong>${(caller-m.setup.dealer+4)%4||4} / 4</strong></div><span class="table-contract-team">${t(caller%2===own%2?"Our team called":"Opponents called")}</span>`;
   }
   if (!m) {
-    $("table-board").innerHTML = t('<div class="table-placeholder"><div class="empty-suit">♣</div><h3>A place for a good game.</h3><p>Start with your hand or explore the workbench with a demo match.</p><button class="button" id="board-demo">Open demo match →</button></div>');
-    $("board-demo").addEventListener("click", action(openDemo));
-    $("turn-message").textContent = t("Open a demo or start a new match.");
+    $("table-scene").replaceChildren();
+    $("turn-message").textContent = "";
     return;
   }
-  const positions = ["bottom","right","top","left"];
   const seats = [0,1,2,3].map(offset => {
-    const p = (m.setup.player+offset)%4;
-    const role = offset===0?t("You"):offset===2?t("Partner"):t("Opponent");
-    const flags = [m.setup.dealer===p?t("dealer"):null,m.setup.caller===p?t("caller"):null].filter(Boolean);
-    return l`<div class="seat ${positions[offset]} ${m.next_player===p?"on-turn":""}"><span class="avatar">${p}</span><div><div class="seat-name">${role} <span>· ${p}</span></div><div class="seat-meta">${m.remaining_counts[p]} cards${flags.length?" · "+flags.join(" · "):""}</div></div></div>`;
+    const player = (m.setup.player+offset)%4;
+    const flags = [m.setup.dealer===player?t("dealer"):null,m.setup.caller===player?t("caller"):null].filter(Boolean);
+    return tableSeatMarkup({offset,player,active:m.next_player===player,count:m.remaining_counts[player],flags});
   }).join("");
   const visibleTrick=botMode()&&state.bot?.awaiting_trick?m.completed_tricks.at(-1):m.trick;
   const played = trickCardsMarkup(visibleTrick.plays,m.setup.player);
-  $("table-board").innerHTML = l`<div class="board-wordmark">bela<small>CROATIAN BELA</small></div>${seats}${played}`;
+  $("table-scene").innerHTML = l`<div class="board-wordmark">bela<small>CROATIAN BELA</small></div>${seats}${played}`;
   let message = m.phase==="declarations" ? t("Record public melds, then confirm their outcome.") : m.next_player===m.setup.player ? t("Your turn. Choose one of the legal cards.") : m.next_player!==null ? l`Player to act: ${m.next_player}. Record their card.` : t("The deal is finished. Scoring is confirmed.");
   if (m.winner!==null) message = l`Match finished. Winning team: ${m.winner}.`;
   $("turn-message").textContent = message;
+  const role=$("hand-count");
+  role.title=[m.setup.dealer===m.setup.player?t("Dealer"):null,m.setup.caller===m.setup.player?t("Caller"):null].filter(Boolean).join(" · ");
 }
 function renderHand() {
   const m = state.match;
   $("hand-count").textContent = l`${m?.hand.length ?? 0} / 8`;
+  if(!botMode())document.querySelector("#view-table .hand-panel .legend").textContent=t("Legal move");
   $("my-hand").innerHTML = m?.hand.length ? m.hand.map(c => {const options={legal:m.legal_cards.includes(c),selected:selectedPlay===c,disabled:m.next_player!==m.setup.player || !m.legal_cards.includes(c) || botMode()&&(state.bot?.awaiting_trick||state.bot?.declarations_pending)};return botMode()?botHandCard(c,options):cardMarkup(c,options);}).join("") : l`<div class="empty-hand">${m?t("You have played all your cards."):t("Your eight cards will appear here.")}</div>`;
   $("my-hand").querySelectorAll("[data-card]").forEach(button => button.addEventListener("click", () => {
     if(botMode()){botAction("/api/bot/play",{card:button.dataset.card}).catch(()=>{});return;}
-    selectedPlay = button.dataset.card; switchTab("play"); renderHand(); renderPlay();
+    selectManualCard(button.dataset.card);
   }));
   $("hand-note").textContent = m && m.next_player===m.setup.player ? t("Highlighted cards are legal. Their order is not a recommendation.") : t("Other players' unrevealed cards stay hidden.");
+}
+function selectManualCard(code){
+  if(busy)return;
+  selectedPlay=code;
+  setAppInspector("advice");
+  switchTab("play");
+  renderHand();
+  renderPlay();
+  $("submit-play").focus({preventScroll:true});
+}
+function focusManualInput(){
+  const own=state.match?.next_player===state.match?.setup.player;
+  const next=document.querySelector(own?"#my-hand button.legal:not(:disabled)":"#play-picker button:not(:disabled)");
+  (next||$("turn-message")).focus({preventScroll:true});
 }
 function renderPlay() {
   const m = state.match, actor = m?.next_player;
@@ -222,10 +255,23 @@ function renderPlay() {
     || m.revealed.some((known,owner)=>owner!==actor && known.includes(code))
     || (actor===m.setup.player ? !m.legal_cards.includes(code) : m.hand.includes(code));
   if (selectedPlay && disabled(selectedPlay)) selectedPlay = null;
-  picker($("play-picker"), new Set(selectedPlay?[selectedPlay]:[]), code=>{selectedPlay=code;renderPlay();renderHand();}, disabled);
+  const ownTurn=!!m&&actor===m.setup.player;
+  if(m&&actor!==null&&actor!==undefined){
+    const role=seatName(actor,m.setup.player);
+    $("actor-name").textContent=ownTurn?t("Choose a card from your hand"):t("Record a card for {seat}").replace("{seat}",role);
+  }
+  $("play-picker").hidden=ownTurn;
+  picker($("play-picker"),new Set(selectedPlay?[selectedPlay]:[]),selectManualCard,disabled);
+  $("play-bela").closest("label").hidden=!selectedPlay;
+  $("play-hint").hidden=true;
   $("selection-line").textContent = selectedPlay ? l`Selected: ${cardLabel(selectedPlay)}` : t("No card selected.");
   $("selection-line").classList.toggle("has-selection", !!selectedPlay);
   $("submit-play").disabled = !selectedPlay || !m || m.phase!=="playing";
+  $("submit-play").textContent=selectedPlay?t("Record {card}").replace("{card}",cardLabel(selectedPlay)):t("Record move");
+  const last=m?.events.findLast(row=>row.event.type==="play")?.event;
+  const quick=$("record-recent");
+  quick.hidden=!last||m.phase!=="playing"||botMode();
+  $("record-last").textContent=last?seatName(last.player,m.setup.player)+" · "+cardLabel(last.card):"";
   const belaPossible = selectedPlay && selectedPlay[0]===m?.setup.trump
     && ["K","Q"].includes(selectedPlay.split("_")[1]) && !m.bela_players.length
     && !used.has(`${m.setup.trump}_K`) && !used.has(`${m.setup.trump}_Q`);
@@ -280,14 +326,42 @@ function renderHistory() {
   $("history-content").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",action(()=>sendCommand({type:"delete",index:Number(b.dataset.delete)},t("Event deleted and subsequent events revalidated.")))));
   $("deal-history").innerHTML = m ? m.deals.map(d=>l`<div class="deal-row"><strong>Deal ${d.number}</strong><span>${phases()[d.phase]}</span><span>${d.tricks} tricks</span><strong>${d.score[0]} : ${d.score[1]}</strong></div>`).join("") : t('<div class="recent-empty">No open match.</div>');
 }
+let libraryProgress={};
+const savedMatchMeta=match=>escapeHtml([
+  t(match.mode==="bots"?"Bot game":"Manual input"),
+  t("Deal")+" "+match.deals,
+  new Date(match.modified*1000).toLocaleString(language==="hr"?"hr-HR":"en-GB",{dateStyle:"medium",timeStyle:"short"})
+].join(" · "));
+async function refreshLibrary(){
+  try{
+    const result=await request("/api/library/progress");
+    if(currentView!=="saved")return;
+    libraryProgress=result;
+    renderLibrary();
+  }catch(error){if(currentView==="saved")showError(error.message);}
+}
 function renderLibrary() {
   const e=escapeHtml;
-  $("library-content").innerHTML=state.saved.length?`<div class="library-table-wrap"><table class="library-table"><thead><tr><th>${t("Match")}</th><th>${t("Mode")}</th><th>${t("Deals")}</th><th>${t("Last played")}</th><th><span class="sr-only">${t("Actions")}</span></th></tr></thead><tbody>${state.saved.map(match=>`<tr><td><strong>${e(match.name)}</strong></td><td>${t(match.mode==="bots"?"Bot game":"Manual input")}</td><td>${match.deals}</td><td>${e(new Date(match.modified*1000).toLocaleString(language==="hr"?"hr-HR":"en-GB",{dateStyle:"medium",timeStyle:"short"}))}</td><td><button class="button secondary" data-load="${e(match.id)}">${t("Continue")}</button><button class="text-button" data-review-match="${e(match.id)}">${t("Review")}</button></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty-section"><h3>${t("No saved matches")}</h3><p>${t("Finished and ongoing matches will appear here. You can also import a player archive.")}</p></div>`;
+  const progress=match=>libraryProgress[match.id]?.revision===match.revision?libraryProgress[match.id]:null;
+  const matches=state.saved;
+  const latest=matches.find(match=>progress(match)?.finished!==true);
+  const actions=(match,featured=false)=>{
+    const load=`<button type="button" class="button ${featured?"primary":"secondary"}" data-load="${e(match.id)}">${t("Continue")}</button>`;
+    const review=`<button type="button" class="button ${progress(match)?.finished?"primary":"secondary"}" data-review-match="${e(match.id)}">${t("Review")}</button>`;
+    return progress(match)?.finished?review+load:load+review;
+  };
+  const highlight=latest?`<section class="library-resume"><div><h2>${e(latest.name)}</h2><p>${savedMatchMeta(latest)}${progress(latest)?.score?" · "+progress(latest).score.join(" – ")+(progress(latest).tricks?(" · "+progress(latest).tricks+" / 8 "+t("tricks")):""):""}</p></div><div class="library-actions">${actions(latest,true)}</div></section>`:"";
+  const others=matches.filter(match=>match!==latest);
+  const rows=others.map(match=>`<li><div><strong>${e(match.name)}</strong><p>${savedMatchMeta(match)}</p></div><div class="library-actions">${actions(match)}</div></li>`).join("");
+  $("library-content").innerHTML=matches.length?highlight+(rows?`<ul class="library-rows">${rows}</ul>`:""):
+    `<div class="empty-section"><h3>${t("No saved matches")}</h3><p>${t("Start a match or import a player archive.")}</p></div>`;
   $("library-content").querySelectorAll("[data-load]").forEach(button=>button.onclick=action(async()=>{await mutate("/api/load",{id:button.dataset.load},t("Match loaded."));switchView("table");}));
   $("library-content").querySelectorAll("[data-review-match]").forEach(button=>button.onclick=()=>{reviewMatchId=button.dataset.reviewMatch;switchView("review");});
 }
 
 async function openDemo() {
+  closeTools();
+  if(botMode()&&!await mutate("/api/mode",{mode:"manual"}))return;
   await mutate("/api/demo",{},t("Opened a separate copy of the demo match."));
   switchView("table"); switchTab("play");
 }
@@ -299,6 +373,21 @@ function renderSetupPicker() {
   });
   $("setup-selected").textContent = `${setupCards.size} / ${limit} ${t("selected")}`;
 }
+function renderSeatPicker(){
+  const select=$("setup-player"),own=Number(select.value);
+  const diagram=$("setup-seats");
+  diagram.setAttribute("aria-label",t("Seats around the table"));
+  diagram.innerHTML=[2,3,1,0].map(offset=>{
+    const seat=(own+offset)%4;
+    return `<button class="button secondary setup-seat seat-position-${offset}" type="button" data-seat="${seat}" aria-pressed="${offset===0}" ${select.disabled?"disabled":""}>${seatName(seat,own)} <small>${seat}</small></button>`;
+  }).join("");
+  diagram.querySelectorAll("[data-seat]").forEach(button=>button.onclick=()=>{
+    select.value=button.dataset.seat;
+    renderSeatPicker();
+    diagram.querySelector('[data-seat="'+select.value+'"]').focus();
+    select.dispatchEvent(new Event("change",{bubbles:true}));
+  });
+}
 function openSetup(mode) {
   setupMode = mode;
   setupStage=mode==="setup"?"eight":"six";
@@ -309,6 +398,7 @@ function openSetup(mode) {
   $("setup-name").disabled = mode!=="new";
   $("setup-player").value = s?.player ?? 0;
   $("setup-player").disabled = mode!=="new";
+  renderSeatPicker();
   $("setup-dealer").value = mode==="next"?(s.dealer+1)%4:s?.dealer ?? 3;
   $("setup-dealer").disabled = mode==="next";
   $("setup-caller").value = mode==="setup"?s.caller:"";
@@ -343,17 +433,26 @@ function renderEditFields(event={}) {
   });
 }
 
+$("resume-saved").onclick=action(async()=>{
+  state=await request("/api/state");
+  botPaused=false;
+  render();
+  $("error-banner").hidden=true;
+});
 document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>switchView(button.dataset.view)));
 document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>switchTab(button.dataset.tab)));
 document.querySelectorAll("[data-close]").forEach(button=>button.addEventListener("click",()=>$(button.dataset.close).close()));
 $("dismiss-error").addEventListener("click",()=>$("error-banner").hidden=true);
 $("demo").addEventListener("click",action(openDemo));
 $("new-match").addEventListener("click",()=>botMode()?openBotSetup():openSetup("new"));
+$("setup-player").addEventListener("change",renderSeatPicker);
 $("edit-setup").addEventListener("click",()=>openSetup("setup"));
 $("next-deal").addEventListener("click",()=>openSetup("next"));
 $("insert-first").addEventListener("click",()=>openEventDialog("insert",0));
 $("undo").addEventListener("click",action(()=>sendCommand({type:"delete",index:state.match.events.length-1},t("Last event undone."))));
-$("submit-play").addEventListener("click",action(()=>sendCommand({type:"add",event:{type:"play",player:state.match.next_player,card:selectedPlay,bela:$("play-bela").checked}},t("Move validated and saved."))));
+$("submit-play").addEventListener("click",action(async()=>{
+  if(await sendCommand({type:"add",event:{type:"play",player:state.match.next_player,card:selectedPlay,bela:$("play-bela").checked}},t("Move validated and saved.")))focusManualInput();
+}));
 $("meld-type").addEventListener("change",()=>{meldCards=new Set();renderMeldFields();});
 $("meld-player").addEventListener("change",()=>{meldCards=new Set();renderMeldFields();});
 $("submit-meld").addEventListener("click",action(async()=>{
@@ -454,7 +553,12 @@ initDeck();
 initBotPlay();
 renderAppWorkspace();
 (async()=>{
-  try{state=await request("/api/state");appLoaded=true;render();if(!botMode())restorePredeal();}
+  try{
+    state=await request("/api/state");
+    showEntry=state.saved.length>0;
+    appLoaded=true;render();
+    if(!botMode())restorePredeal();
+  }
   catch(error){appLoaded=true;render();showError(t("The local engine is unavailable. Restart Bela Lab and try again. ")+error.message);}
 })();
 
@@ -535,28 +639,115 @@ function initAppWorkspace(){
     row.append($(id));settings.querySelector(".app-settings-body").append(row);
   }
   preferences.remove();
+  const inlineChoice=document.createElement("label");
+  inlineChoice.className="inline-estimate-setting";
+  inlineChoice.innerHTML='<input id="inline-estimates" type="checkbox"><span data-app-label="Show estimates under cards"></span>';
+  settings.querySelector(".app-settings-body").append(inlineChoice);
+  const inlineField=$("inline-estimates");
+  inlineField.checked=readPreference("bela.inlineEstimates","off")==="on";
+  inlineField.onchange=()=>{
+    savePreference("bela.inlineEstimates",inlineField.checked?"on":"off");
+    renderBotAdvice();
+  };
   const settingsButton=document.createElement("button");settingsButton.type="button";settingsButton.id="app-settings-open";settingsButton.className="app-settings-button";
   settingsButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg><span data-app-label="Settings"></span>';
-  settingsButton.onclick=()=>{clearTimeout(botTimer);settings.showModal();};settings.addEventListener("close",()=>{scheduleBotTurn();if(window.matchMedia("(max-width:760px)").matches)document.querySelector(".app-tools-toggle").focus();});
+  settingsButton.onclick=()=>{clearTimeout(botTimer);settings.showModal();};settings.addEventListener("close",scheduleBotTurn);
   const footer=document.querySelector(".sidebar-bottom");footer.replaceChildren(settingsButton);placeAppSettings();
-  window.addEventListener("resize",placeAppSettings);
+  window.matchMedia("(max-width:760px)").addEventListener("change",()=>{
+    placeAppSettings();
+    $("table-inspector-sheet")?.close();
+    arrangePhaseControls();
+  });
+  compactTable.addEventListener("change",()=>{
+    $("table-inspector-sheet")?.close();
+    arrangePhaseControls();
+  });
   const pause=document.createElement("button");pause.id="app-pause";pause.type="button";pause.className="button secondary";
-  pause.onclick=()=>{botPaused=!botPaused;renderBotMode();};document.querySelector(".header-actions").prepend(pause);
-  const context=document.createElement("span");context.id="app-session-context";document.querySelector(".page-header>div").append(context);
+  pause.onclick=()=>{botPaused=!botPaused;render();};
+  const session=document.createElement("details");session.id="session-menu";
+  session.innerHTML='<summary id="session-menu-label"></summary><div class="session-menu-items"></div>';
+  document.querySelector(".sidebar").append(session);
+  const sessionItems=session.querySelector(".session-menu-items");
+  $("session-menu-label").id="app-session-context";
+  sessionItems.append($("new-match"),document.querySelector(".game-mode-bar"));
+  const entry=document.createElement("button");entry.type="button";entry.className="text-button";entry.dataset.appLabel="Start screen";
+  entry.onclick=()=>{session.open=false;showEntry=true;render();};
+  sessionItems.append(entry);
+  document.querySelector(".header-actions").prepend(pause);
+  $("my-hand").addEventListener("focusin",event=>{
+    if(event.target.dataset.card)lastHandFocus=event.target.dataset.card;
+  });
   const inspector=document.createElement("section");inspector.id="app-inspector";inspector.setAttribute("aria-label",t("Game inspector"));
   inspector.innerHTML=`<div class="app-inspector-tabs" role="tablist" aria-label="${t("Game inspector")}">${[["advice","Advice"],["scores","Score"],["events","Events"]].map(([id,label])=>`<button type="button" id="inspector-tab-${id}" role="tab" data-inspector-tab="${id}" aria-controls="app-pane-${id}">${t(label)}</button>`).join("")}</div>${["advice","scores","events"].map(id=>`<section id="app-pane-${id}" role="tabpanel" aria-labelledby="inspector-tab-${id}" data-inspector-pane="${id}"></section>`).join("")}`;
   document.querySelector("#view-table .input-column").append(inspector);
-  $("app-pane-advice").append($("bot-controls"),document.querySelector(".input-panel"),document.querySelector(".insight-panel"));
+  $("app-pane-advice").append($("bot-controls"),document.querySelector(".input-panel"));
+  document.querySelector(".insight-panel").remove();
+  $("app-pane-scores").innerHTML='<div id="scorebook-contract"></div><button class="button secondary" id="scorebook-declarations" type="button" hidden></button>';
+  $("scorebook-declarations").onclick=()=>$("bot-show-declarations")?.click();
   $("app-pane-scores").append($("live-scores"));const recent=document.querySelector(".recent-panel");recent.open=true;$("app-pane-events").append(recent,$("export"));
   inspector.querySelectorAll("[data-inspector-tab]").forEach(button=>button.onclick=()=>setAppInspector(button.dataset.inspectorTab));
   bindTabKeyboard(inspector,"data-inspector-tab",setAppInspector);setAppInspector(appInspectorTab);
-  const ledger=document.createElement("section");ledger.id="app-scoreline";ledger.setAttribute("aria-label",t("Deal and match scores"));document.querySelector(".board-panel").prepend(ledger);
+  const ledger=document.createElement("section");ledger.id="app-scoreline";ledger.setAttribute("aria-label",t("Deal and match scores"));
+  const rail=document.createElement("div");rail.className="table-rail";
+  rail.append(ledger,$("table-contract"),pause);document.querySelector(".board-panel").prepend(rail);
+  const phaseControls=document.createElement("div");phaseControls.id="table-phase-controls";phaseControls.hidden=true;
+  const boardFooter=document.querySelector(".board-footer");
+  boardFooter.before(phaseControls);
+  const handHeading=document.querySelector("#table-board>.hand-panel .panel-heading");
+  handHeading.prepend($("turn-message"));
+  handHeading.insertAdjacentHTML("beforeend",'<button type="button" id="table-coach-open" class="text-button" aria-haspopup="dialog" data-app-label="Coach" hidden></button>');
+  boardFooter.insertAdjacentHTML("beforeend",'<div class="table-actions"><button id="previous-trick" type="button" class="text-button" data-app-label="Previous trick" hidden></button><button id="table-inspector-open" type="button" class="text-button" aria-haspopup="dialog" data-app-label="Table tools"></button></div>');
+  $("previous-trick").onclick=()=>{session.open=false;showPreviousTrick();};
+  sessionItems.append($("edit-setup"),$("previous-trick"));
+  session.addEventListener("click",event=>{
+    if(event.target.closest("#new-match,#edit-setup,[data-game-mode]"))session.open=false;
+  });
+  $("input-play").insertAdjacentHTML("beforeend",'<div id="record-recent" hidden><span id="record-last"></span></div>');
+  $("record-recent").append($("undo"));
+  const sheet=document.createElement("dialog");sheet.id="table-inspector-sheet";
+  sheet.innerHTML='<div class="dialog-heading"><h2 data-app-label="Table tools"></h2><button type="button" class="close-button">×</button></div>';
+  document.body.append(sheet);
+  const open=$("table-inspector-open"),close=sheet.querySelector(".close-button");
+  let returnFocus=null;
+  function openTools(tab,trigger){
+    returnFocus=trigger;
+    clearTimeout(botTimer);
+    setAppInspector(tab);
+    sheet.querySelector("h2").textContent=t(tab==="advice"?"Coach":tab==="scores"?"Scorebook":"Table tools");
+    sheet.append(inspector);
+    sheet.showModal();
+  }
+  open.onclick=()=>openTools("events",open);
+  $("table-coach-open").onclick=()=>openTools("advice",$("table-coach-open"));
+  ledger.onclick=event=>{
+    const button=event.target.closest("#scorebook-open");
+    if(button)openTools("scores",button);
+  };
+  close.onclick=()=>sheet.close();
+  sheet.addEventListener("close",()=>{
+    document.querySelector("#view-table .input-column").append(inspector);
+    const card=returnFocus?.id==="table-coach-open"&&lastHandFocus
+      ?$("my-hand").querySelector('[data-card="'+lastHandFocus+'"]:not(:disabled)'):null;
+    if(currentView==="table")(card||returnFocus)?.focus({preventScroll:true});
+    scheduleBotTurn();
+  });
   document.querySelector(".brand-mark").innerHTML='<img src="/favicon.svg" alt="" width="24" height="24">';
 }
 function placeAppSettings(){
   const button=$("app-settings-open");if(!button)return;
-  const host=window.matchMedia("(max-width:760px)").matches?$("tools-nav"):document.querySelector(".sidebar-bottom");
+  const host=currentView==="table"&&$("session-menu")&&!document.body.classList.contains("table-welcome")
+    ?$("session-menu").querySelector(".session-menu-items")
+    :window.matchMedia("(max-width:760px)").matches?$("tools-nav"):document.querySelector(".sidebar-bottom");
   if(button.parentElement!==host)host.append(button);
+}
+function arrangePhaseControls(){
+  const phase=$("table-phase-controls"),controls=$("bot-controls"),recorder=document.querySelector(".input-panel");
+  const calling=botMode()&&Boolean(state.bot?.calling||state.bot?.declarations_pending);
+  const tracking=!botMode()&&!!state.match;
+  const botHost=calling?phase:$("app-pane-advice"),manualHost=tracking?phase:$("app-pane-advice");
+  if(controls.parentElement!==botHost)botHost.prepend(controls);
+  if(recorder.parentElement!==manualHost)manualHost.append(recorder);
+  phase.hidden=!calling&&!tracking;
 }
 function renderAppWorkspace(){
   initAppWorkspace();
@@ -575,27 +766,55 @@ function renderAppWorkspace(){
   $("app-settings").querySelector("h2").textContent=t("Settings");
   document.querySelectorAll("[data-app-label]").forEach(node=>node.textContent=t(node.dataset.appLabel));
   if(appLastView!==currentView){document.querySelector(".sidebar").classList.remove("tools-open");document.querySelector(".app-tools-toggle").setAttribute("aria-expanded","false");appLastView=currentView;}
-  const m=state.match,b=state.bot,phase=b?.calling?"calling":b?.declarations_pending?"declarations":m?.phase;
+  const m=state.match,b=botMode()?state.bot:null,phase=b?.calling?"calling":b?.declarations_pending?"declarations":m?.phase;
   if(phase!==appPhase){if(["calling","declarations","playing"].includes(phase))appInspectorTab="advice";appPhase=phase;}
   $("app-pause").hidden=!appLoaded||currentView!=="table"||!botMode()||!b||(!b.calling&&m?.phase!=="playing");
   $("app-pause").textContent=t(botPaused?"Resume":"Pause");$("app-pause").title=t(botPaused?"Resume bots":"Pause bots");$("app-pause").setAttribute("aria-pressed",String(botPaused));
-  $("app-session-context").textContent=currentView==="table"?(botMode()?b?.name:m?.name)||"":"";
+  $("app-session-context").textContent=currentView==="table"?(botMode()?b?.name:m?.name)||t("Session"):"";
+  if(currentView!=="table")$("session-menu").open=false;
   const ledger=$("app-scoreline"),score=botMode()&&b?.calling?b.score:m?.score,own=m?.setup.player%2||0;
-  ledger.hidden=!score||!botMode();
+  ledger.hidden=!score;
   ledger.setAttribute("aria-label",t("Deal and match scores"));
   if(score){
     const dealScores=m&&!b?.calling?liveScoreData(m):null;
     const deal=dealScores?(dealScores.recorded||dealScores.earned):null;
-    const teamScore=(team,label)=>`<div class="scoreline-team">
-      <span>${t(label)}</span>
-      <div class="scoreline-primary"><span>${t(deal?"This deal":"Match total")}</span><strong>${deal?deal[team]:score[team]}</strong></div>
-      ${deal?`<small>${t("Match total")}: ${score[team]}</small>`:""}
-    </div>`;
-    ledger.innerHTML=`${teamScore(own,"Our team")}${teamScore(1-own,"Their team")}<div class="scoreline-context"><span>${b?.calling?t("Dealer")+" · "+t("Player")+" "+b.dealer:t("Deal")+" "+m?.deal_number}</span><strong>${b?.calling?t("Trump calling"):t("Trick")+" "+Math.min((m?.completed_tricks.length||0)+1,8)+" / 8"}</strong><small>${b?.calling?t("Calling position")+" "+b.position+" / 4":t(b?.declarations_pending?"Declarations":m?.winner!==null&&m?.winner!==undefined?"Match finished":m?.phase==="deal_finished"?"Deal finished":botPaused?"Bots are paused.":"Play in progress")}</small></div>`;
+    const values=deal||score;
+    ledger.innerHTML=`<button id="scorebook-open" class="scorebook-trigger" type="button" aria-haspopup="dialog" title="${t("Scorebook")}">${t("Our team")} <strong>${values[own]}</strong><span aria-hidden="true">·</span> ${t("Their team")} <strong>${values[1-own]}</strong></button><span class="scoreline-context">${b?.calling?t("Trump calling"):t("Deal")+" "+m.deal_number+" · "+t("Trick")+" "+Math.min(m.completed_tricks.length+1,8)}</span>`;
+    const dealer=b?.calling?b.dealer:m.setup.dealer,player=m?.setup.player??0;
+    const position=b?.calling?b.position:(m.setup.caller-dealer+4)%4||4;
+    const priorPasses=b?.calling?b.passes:Array.from({length:position-1},(_,index)=>(dealer+index+1)%4);
+    $("scorebook-contract").textContent=[
+      t("Dealer")+" · "+seatName(dealer,player),
+      ...priorPasses.map(p=>seatName(p,player)+" · "+t("Pass")),
+      ...(b?.calling&&!b.trump?[]:[t("Called by")+" "+seatName(b?.calling?b.caller:m.setup.caller,player)]),
+      t("Calling position")+" "+position+" / 4",
+      t("Match total")+" "+score[own]+" – "+score[1-own],
+    ].join(" / ");
   }
-  const board=$("table-board"),ended=botMode()&&m&&!b?.calling&&["deal_finished","match_finished"].includes(m.phase);
+  const board=$("table-scene"),ended=botMode()&&m&&!b?.calling&&["deal_finished","match_finished"].includes(m.phase);
+  $("previous-trick").hidden=!m?.completed_tricks.length||!!b?.calling;
+  $("scorebook-declarations").hidden=!b?.declarations||!!b?.calling;
+  $("scorebook-declarations").textContent=t("Show declarations");
+  $("undo").hidden=botMode();
+  const ownTurn=!!m&&m.phase==="playing"&&m.next_player===m.setup.player&&!b?.calling&&!b?.awaiting_trick&&!b?.declarations_pending;
+  $("table-coach-open").hidden=!b||!ownTurn||showEntry;
+  if(ownTurn&&botMode()){
+    const lead=m.trick.plays[0]?.card;
+    const mustFollow=lead&&m.legal_cards.length&&m.legal_cards.every(card=>card[0]===lead[0]);
+    $("turn-message").textContent=!lead?t("Your lead"):mustFollow?t("Follow {suit}").replace("{suit}",suitNames()[lead[0]]):t("Your turn");
+  }
+  if(ownTurn&&!botMode())$("turn-message").textContent=t("Your turn");
+  if(!botMode()&&m?.phase==="playing"&&m.next_player!==null&&!ownTurn)
+    $("turn-message").textContent=seatName(m.next_player,m.setup.player);
+  $("turn-message").tabIndex=-1;
+  $("table-inspector-open").setAttribute("aria-label",t("Table tools"));
+  $("table-inspector-sheet").querySelector(".close-button").setAttribute("aria-label",t("Close"));
+  document.body.classList.toggle("table-needs-input",!botMode()||!b);
+  const handHeading=document.querySelector("#view-table .hand-panel .panel-heading");
+  handHeading.classList.toggle("own-hand-turn",!!m&&m.phase==="playing"&&m.next_player===m.setup.player&&!b?.calling&&!b?.awaiting_trick&&!b?.declarations_pending);
+  arrangePhaseControls();
   document.body.classList.toggle("app-session-ended",!!ended);
-  if(!board.querySelector(".app-result")&&ended){
+  if(!showEntry&&!board.querySelector(".app-result")&&ended){
     const finished=m.winner!==null,won=finished&&m.winner===own,recorded=m.result?.recorded;
     const result=document.createElement("section");result.className="app-result";
     result.innerHTML=`<span class="result-caption">${t(finished?"Match result":"Deal result")}</span><h2>${t(finished?(won?"You won the match":"Opponents won the match"):"Deal complete")}</h2><div class="app-result-score"><div><small>${t("Our team")}</small><strong>${m.score[own]}</strong></div><div><small>${t("Their team")}</small><strong>${m.score[1-own]}</strong></div></div><p>${recorded?t("Recorded this deal")+": "+recorded[own]+" – "+recorded[1-own]:t("Belot")}</p><div class="app-result-actions"></div>`;
@@ -604,17 +823,99 @@ function renderAppWorkspace(){
     if(finished){const button=document.createElement("button");button.className="button primary";button.textContent=t("New match");button.onclick=()=>$("new-match").click();actions.prepend(button);}
     board.append(result);
   }
-  if(appLoaded&&!m&&!b&&!board.querySelector(".app-empty")){
-    board.innerHTML=`<div class="app-empty"><h2>${t("Start a match")}</h2><p>${t("Play with bots or track a game using the information you know.")}</p><div><button type="button" class="button primary" id="app-empty-new">${t("New match")}</button><button type="button" class="button secondary" id="app-empty-library">${t("Open library")}</button></div></div>`;
-    $("app-empty-new").onclick=()=>$("new-match").click();$("app-empty-library").onclick=()=>switchView("saved");
-  }
+  const welcome=appLoaded&&(showEntry||!m&&!b);
+  document.body.classList.toggle("table-welcome",welcome);
+  document.querySelector("#table-board>.hand-panel").hidden=welcome||!!ended;
+  $("new-match").hidden=currentView!=="table"||welcome;
+  $("session-menu").hidden=currentView!=="table"||welcome;
+  if(welcome)$("session-menu").open=false;
+  placeAppSettings();
+  if(welcome&&!board.querySelector(".app-empty"))renderTableWelcome();
+  if(!welcome)board.querySelector(".app-empty")?.remove();
   const endedKey=ended?m.id+":"+m.deal_number:null;if(endedKey&&endedKey!==appEndedKey)appInspectorTab="scores";appEndedKey=endedKey;
   const scores=$("live-scores");scores.querySelector(".app-trick-list")?.remove();
   if(m&&!b?.calling){const data=liveScoreData(m);
     scores.insertAdjacentHTML("beforeend",`<section class="app-trick-list"><h3>${t("Tricks")}</h3>${data.tricks.length?data.tricks.map(trick=>`<div><span>${t("Trick")} ${trick.number}</span><strong>${t(trick.team===own?"Our team":"Their team")}</strong><span>+${trick.points+trick.bonus}</span></div>`).join(""):`<p class="input-hint">${t("No completed tricks yet.")}</p>`}</section>`);
   }
-  const labels={advice:botMode()?"Advice":"Record a move",scores:"Score",events:"Events"};document.querySelectorAll("[data-inspector-tab]").forEach(button=>button.textContent=t(labels[button.dataset.inspectorTab]));setAppInspector(appInspectorTab);
+  const labels={advice:botMode()?"Advice":"Tracking",scores:"Score",events:"Events"};document.querySelectorAll("[data-inspector-tab]").forEach(button=>button.textContent=t(labels[button.dataset.inspectorTab]));setAppInspector(appInspectorTab);
 }
+function closeTools(){
+  document.querySelector(".sidebar").classList.remove("tools-open");
+  document.querySelector(".app-tools-toggle").setAttribute("aria-expanded","false");
+}
+function renderTableWelcome(){
+  const activeId=state.bot?.id||state.match?.id;
+  const latest=state.saved.find(match=>match.id===activeId)||state.saved[0];
+  const fan=["H_A","S_Q","C_K"].map(card=>cardMarkup(card,{disabled:true})).join("");
+  $("table-scene").innerHTML=`<div class="app-empty"><div class="welcome-fan" aria-hidden="true">${fan}</div><div class="welcome-actions">
+    ${latest?`<button id="app-resume" class="button primary" type="button">${t("Resume")} · ${escapeHtml(latest.name)}</button><p class="welcome-progress">${savedMatchMeta(latest)}</p>`:""}
+    <button id="app-empty-new" class="button ${latest?"secondary":"primary"}" type="button">${t("Play with bots")}</button>
+    <button id="app-empty-manual" class="button secondary" type="button">${t("Track a real match")}</button>
+    <button id="app-empty-demo" class="text-button" type="button">${t("Try the demo")}</button>
+  </div></div>`;
+  $("app-empty-new").onclick=openBotSetup;
+  $("app-empty-manual").onclick=action(openManualSetup);
+  $("app-empty-demo").onclick=action(openDemo);
+  if(latest)$("app-resume").onclick=action(async()=>{
+    if(latest.id!==activeId){
+      await mutate("/api/load",{id:latest.id},t("Match loaded."));
+    }else{
+      showEntry=false;render();
+    }
+    $("turn-message").focus({preventScroll:true});
+  });
+}
+async function openManualSetup(){
+  if(botMode()&&!await mutate("/api/mode",{mode:"manual"}))return;
+  openSetup("new");
+}
+function showPreviousTrick(){
+  const match=state.match,last=match?.completed_tricks.at(-1);
+  if(!last)return;
+  const winner=last.winner,own=match.setup.player;
+  showLiveDetails(t("Previous trick")+" · "+match.completed_tricks.length,
+    '<div class="table-board trick-recap">'+trickCardsMarkup(last.plays,own)+'</div><p class="trick-recap-score">'+
+    t("Trick winner")+' · '+t("Player")+' '+winner+' · '+last.points+' '+t("card points")+'</p>');
+}
+
+let previousTablePosition=null;
+function animateTableTransition(){
+  const match=state.match,bot=botMode()?state.bot:null,board=$("table-board");
+  const trick=bot?.awaiting_trick?match?.completed_tricks.at(-1):match?.trick;
+  const key=match&&!bot?.calling?match.id+":"+match.deal_number:null;
+  const callingKey=bot?.calling?bot.id+":"+bot.dealer+":"+match?.deal_number:null;
+  const cards=trick?.plays||[];
+  const last=previousTablePosition;
+  previousTablePosition={key,callingKey,cards,complete:!!bot?.awaiting_trick};
+  if(currentView!=="table"||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  if((key&&key!==last?.key)||(callingKey&&callingKey!==last?.callingKey)){
+    board.querySelectorAll("#my-hand .playing-card").forEach((card,index)=>{
+      card.animate([{opacity:0,transform:"translateY(12px) rotate(-3deg)"},{opacity:1,transform:"translateY(0)"}],
+        {duration:170,delay:Math.min(index*20,140),easing:"ease-out",fill:"backwards"});
+    });
+    return;
+  }
+  if(!key||!last)return;
+  if(last.complete&&!cards.length&&match.phase==="playing"){
+    const group=document.createElement("div");
+    group.className="trick-collection";group.inert=true;
+    group.innerHTML=trickCardsMarkup(last.cards,match.setup.player);
+    $("table-scene").append(group);
+    const winner=match.completed_tricks.at(-1).winner;
+    const offset=(winner-match.setup.player+4)%4;
+    const travel=["0 112px","125px 0","0 -112px","-125px 0"][offset];
+    const anim=group.animate([{opacity:1},{opacity:0,translate:travel,scale:.85}],{duration:270,easing:"ease-in"});
+    anim.finished.then(()=>group.remove(),()=>group.remove());
+  }
+  $("table-scene").querySelectorAll(":scope>.trick-card").forEach(node=>{
+    const player=Number(node.dataset.trickSeat);
+    if(last.cards.some(card=>card.player===player&&cards.some(play=>play.player===player&&play.card===card.card)))return;
+    const offset=(player-match.setup.player+4)%4;
+    const from=["0 46px","54px 0","0 -42px","-54px 0"][offset];
+    node.animate([{opacity:.45,translate:from},{opacity:1,translate:"0 0"}],{duration:175,easing:"ease-out"});
+  });
+}
+
 window.addEventListener("keydown",event=>{
   if(event.key==="Escape"){document.querySelector(".sidebar").classList.remove("tools-open");document.querySelector(".app-tools-toggle")?.setAttribute("aria-expanded","false");}
   if(!event.ctrlKey||event.altKey||event.metaKey)return;

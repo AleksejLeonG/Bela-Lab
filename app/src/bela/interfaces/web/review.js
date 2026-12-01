@@ -29,7 +29,33 @@ function reviewNavigate(fn){
   if(reviewDirty&&!confirm(t("Discard unsaved review note?"))){
     $("review-deal").value=String(reviewDeal);$("review-step").value=String(reviewFrame);return;
   }
+  const active=document.activeElement,controlId=active?.id,step=active?.dataset.reviewTrick;
   reviewDirty=false;abandonReviewAnalysis();fn();renderReview();
+  const replacement=controlId?$(controlId):step?document.querySelector('[data-review-trick="'+step+'"]'):null;
+  if(replacement){
+    const focusTarget=replacement.disabled
+      ?[$("review-prev"),$("review-next"),$("review-deal")].find(node=>node&&!node.disabled)
+      :replacement;
+    focusTarget?.focus({preventScroll:true});
+  }
+}
+function canCompareReview(frame){
+  return frame?.position.can_analyse && frame.legal_cards.length>1;
+}
+function adjacentReviewDecision(allowPrevious){
+  const decisions=reviewData.deals.flatMap((deal,di)=>deal.frames.flatMap((frame,fi)=>
+    canCompareReview(frame)?[{di,fi}]:[]));
+  const later=decisions.find(({di,fi})=>di>reviewDeal||di===reviewDeal&&fi>reviewFrame);
+  if(later)return {...later,backward:false};
+  const earlier=allowPrevious?decisions.findLast(({di,fi})=>di<reviewDeal||di===reviewDeal&&fi<reviewFrame):null;
+  return earlier?{...earlier,backward:true}:null;
+}
+function jumpToDecision(target){
+  if(!target)return;
+  reviewNavigate(()=>{reviewDeal=target.di;reviewFrame=target.fi;});
+  if(document.activeElement===document.body){
+    ($("review-compare")||$("review-next")||$("review-deal"))?.focus({preventScroll:true});
+  }
 }
 function wireReview(){
   $("review-refresh").onclick=()=>loadReview();

@@ -4,7 +4,7 @@ The desktop application uses the existing Python engine with pywebview and Windo
 
 ## Open the app
 
-Download **[Bela Lab 1.0.0 Setup](https://github.com/AleksejLeonG/Bela-Lab/releases/download/v1.0.0/Bela-Lab-1.0.0-Windows-x64-Setup.exe)** and run it. The per-user wizard creates a Start menu shortcut and a Windows uninstall entry.
+Download **[Bela Lab 1.0.1 Setup](https://github.com/AleksejLeonG/Bela-Lab/releases/download/v1.0.1/Bela-Lab-1.0.1-Windows-x64-Setup.exe)** and run it. The per-user wizard creates a Start menu shortcut and a Windows uninstall entry.
 
 Use the **Bela Lab** desktop or Start menu shortcut, or `START_BELA.cmd` in the project root. The installed application contains Python and its required libraries. Windows WebView2 must be available (it is present on the development computer).
 
@@ -32,17 +32,17 @@ powershell -ExecutionPolicy Bypass -File app/tools/install_desktop.ps1
 
 The icon is tracked in `app/assets/bela-lab.ico`. The spec bundles the frontend, the illustrated Hungarian deck and vector card assets, the in-app legal documents, the rules and a demo. The build goes to ignored `dist/Bela Lab/`. Close an installed Bela Lab before updating. No administrator account is needed.
 
-## Package version 1.0.0
+## Package version 1.0.1
 
 Build the executable first using the Windows x64 release environment. The
-1.0.0 notices correspond to the bundled CPython 3.12.14 runtime and its
+1.0.1 notices correspond to the bundled CPython 3.12.14 runtime and its
 native libraries. Recheck them whenever the Python or WebView2 SDK build changes.
 
 ```powershell
 app/.venv/Scripts/python.exe app/tools/package_windows_release.py
 ```
 
-This creates `dist/Bela-Lab-1.0.0-Windows-x64.zip` and its `.zip.sha256` file.
+This creates `dist/Bela-Lab-1.0.1-Windows-x64.zip` and its `.zip.sha256` file.
 The ZIP includes setup and removal instructions, legal documents, and the
 third-party licence files. Extract it and open **Bela Lab.exe**. This portable
 package is unsigned and uses the WebView2 Evergreen runtime already installed
@@ -52,7 +52,7 @@ To build the Setup wizard, install [Inno Setup 6](https://jrsoftware.org/inno-se
 and compile the verified ZIP payload.
 
 ```powershell
-.\app\tools\build_windows_installer.ps1 -ReleaseZip dist/Bela-Lab-1.0.0-Windows-x64.zip
+.\app\tools\build_windows_installer.ps1 -ReleaseZip dist/Bela-Lab-1.0.1-Windows-x64.zip
 ```
 
 Pass `-Compiler` with the path to `ISCC.exe` if it is outside the usual locations.

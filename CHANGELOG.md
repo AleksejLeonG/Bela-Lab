@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1
+
+- Redesigned the felt table around the turn cue, playing hand, and on-demand Coach.
+- Added direct welcome actions and a Library section for the latest resumable match.
+- Moved manual recording and Undo beside the hand and improved keyboard navigation.
+- Streamlined Review with a compact timeline, eligible comparisons, and jumps to your decisions.
+- Fixed first-run bot setup and added browser regressions for save recovery, compact layout, and contrast.
+
 ## 1.0.0
 
 - Windows desktop app with bot play, manual tracking, saved matches and match export.

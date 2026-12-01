@@ -1,6 +1,6 @@
-Bela Lab 1.0.0 for Windows x64
+Bela Lab 1.0.1 for Windows x64
 
-For Setup: Run Bela-Lab-1.0.0-Windows-x64-Setup.exe and follow the wizard.
+For Setup: Run Bela-Lab-1.0.1-Windows-x64-Setup.exe and follow the wizard.
 Open Bela Lab from the Start menu. To uninstall, find Bela Lab in
 Windows Settings > Apps > Installed apps. Uninstall keeps your saved data.
 

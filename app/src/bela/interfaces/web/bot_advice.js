@@ -24,7 +24,7 @@ function publicContractSecured(match){
   const maximumOther=152-(match.trick_points?.[caller]||0)+10+(match.awarded_melds?.[other]||0)+20;
   return minimum>maximumOther;
 }
-const botAdviceTurn=()=>botMode()&&state.bot&&!state.bot.calling&&!state.bot.declarations_pending&&!state.bot.awaiting_trick&&adviceOwnTurn();
+const botAdviceTurn=()=>!(typeof showEntry!=="undefined"&&showEntry)&&botMode()&&state.bot&&!state.bot.calling&&!state.bot.declarations_pending&&!state.bot.awaiting_trick&&adviceOwnTurn();
 
 function syncBotAdvice(){
   renderBotAdvice();
@@ -38,6 +38,7 @@ function syncBotAdvice(){
 function renderBotAdvice(){
   const panel=$("bot-live-advice");
   if(!panel)return;
+  const inline=$("inline-estimates")?.checked===true;
   const active=botAdviceTurn(),same=adviceKey===adviceSource();
   const running=same&&(adviceStarting||["running","cancelling"].includes(adviceJob?.state));
   const comparison=liveComparison?.key===adviceSource()?liveComparison:null;
@@ -47,7 +48,6 @@ function renderBotAdvice(){
     (prior.exact_layouts||(!fresh?.exact_layouts&&prior.completed_samples>(fresh?.completed_samples??0)));
   const result=active&&(keepPrior?prior:fresh)||null;
   const e=escapeHtml,pct=n=>Number.isFinite(n)?(100*n).toFixed(1)+"%":"—";
-  const shortPct=n=>Number.isFinite(n)?Math.round(100*n)+"%":"—";
   const leader=result?.moves?.find(r=>r.rank===1);
   const exact=result?.exact_layouts>0,tied=exact?result.moves.filter(r=>r.rank===1):[];
   const evidence=exact?`${result.exact_layouts} ${t("consistent layouts")}`:`${result?.completed_samples} ${t("shared trials")}`;
@@ -58,10 +58,14 @@ function renderBotAdvice(){
   const metricName=matchFocused?"Win − loss":contractFocused?"Contract":"Net pts";
   const metric=row=>matchFocused?pct(row.objective_mean):contractFocused?pct(row.success_probability):delta(row.expected_point_difference);
   const unresolved=result?.moves?.some(r=>r.rank!==1&&r.not_separated_from_leader);
+  const secondaryMetric=matchFocused?"Win match now":contractFocused?"Net pts":"Contract";
+  const handLegend=document.querySelector("#view-table .hand-panel .legend");
+  if(handLegend)handLegend.textContent=inline&&leader&&(exact||result.completed_samples>0)
+    ?t(metricName)+" · "+t(secondaryMetric):t("Legal move");
   document.querySelectorAll("[data-bot-hand-card]").forEach(wrapper=>{
     const card=wrapper.dataset.botHandCard,row=result?.moves?.find(r=>r.card===card),target=wrapper.querySelector(".bot-card-estimate");
     if(!target)return;
-    target.innerHTML=active&&row&&(exact||row.samples>0)?`<span>${t(metricName)}: <strong>${metric(row)}</strong></span>${contractFocused?`<span>${t("Net pts")}: <strong>${delta(row.expected_point_difference)}</strong></span>`:`<span>${t("Contract")}: <strong>${pct(row.success_probability)}</strong></span>`}${matchFocused?`<span>${t("Match")}: <strong>${pct(row.our_match_win_probability)}</strong></span>`:""}<span>${t("Štilja")}: ${shortPct(row.our_sweep_probability)} / ${shortPct(row.opponent_sweep_probability)}</span>`:
+    target.innerHTML=!inline?"":active&&row&&(exact||row.samples>0)?`<span title="${t(metricName)}"><strong>${metric(row)}</strong></span><span title="${t(secondaryMetric)}">${matchFocused?pct(row.our_match_win_probability):contractFocused?delta(row.expected_point_difference):pct(row.success_probability)}</span>`:
       active&&result?.status==="forced_move"&&row?t("Only legal card"):active&&running&&state.match.legal_cards.includes(card)?t("Calculating…"):"";
   });
   document.querySelectorAll("#my-hand .playing-card").forEach(card=>{
@@ -75,12 +79,12 @@ function renderBotAdvice(){
   if(result){
     if(result.status==="forced_move")html+=`<p><strong>${leader?e(cardLabel(leader.card)):""}</strong> · ${t("Only one legal card. No simulation is needed.")}</p>`;
     else if((exact||result.completed_samples>0)&&leader){
-      const success=result.success_definition==="make_contract"?"Make our contract":"Defeat their contract";
       const previousLeader=prior?.moves?.find(row=>row.rank===1);
-      const label=exact?(tied.length>1?"Tied for first":"Leads the exact model"):unresolved?"Close estimates · no clear recommendation":"Leading estimate";
-      const names=(tied.length>1?tied:[leader]).map(row=>cardLabel(row.card)).join(" / ");
+      const label=unresolved?"Several moves are close":exact?(tied.length>1?"Tied for first":"Leads the exact model"):"Leading estimate";
+      const named=!unresolved&&tied.length<=1;
+      const face=named?cardMarkup(leader.card,{disabled:true}):"";
       const opening=openingLeadMarkup(result);
-      html+=opening||`<div class="bot-advice-leader"><small>${t(label)}</small><strong>${e(names)}</strong><span>${t(metricName)}: ${metric(leader)} · ${evidence}</span><span>${pct(leader.success_probability)} · ${t(success)}</span></div>`;
+      html+=`<div class="bot-advice-leader">${face}<div><strong>${t(label)}</strong>${named?`<span>${e(cardLabel(leader.card))}</span>`:""}</div></div>${opening||""}`;
       if(fresh&&keepPrior&&!exact)html+=`<p>${t("Deeper run completed fewer trials. Showing the earlier result.")}</p>`;
       else if(!exact&&comparison?.deeper&&previousLeader&&previousLeader.card!==leader.card)html+=`<p>${t("Earlier leader")}: ${e(cardLabel(previousLeader.card))} · ${prior.completed_samples} ${t("shared trials")}</p>`;
       html+=`<p>${t(matchFocused?"Ranked by match-win chance minus match-loss chance.":contractFocused?"Ranked by the chance of making or breaking the contract.":"Ranked by average points gained minus points conceded.")}</p>`;
@@ -103,10 +107,19 @@ function renderBotAdvice(){
   panel.innerHTML=html;
   if(exact||result?.completed_samples>0){
     const details=document.createElement("div");
-    panel.querySelectorAll(":scope>.bot-advice-scroll,:scope>.bot-sweep-details,:scope>.input-hint,:scope>.bot-advice-warning,.bot-match-outcomes>.input-hint").forEach(node=>details.append(node));
+    panel.querySelectorAll(":scope>.opening-lead-comparison,:scope>.bot-advice-scroll,:scope>.bot-sweep-details,:scope>p,:scope>.bot-match-outcomes,:scope>.bot-sweep-summary,#bot-advice-deeper,#bot-advice-focus").forEach(node=>details.append(node));
     const button=document.createElement("button");button.type="button";button.className="button secondary full";
-    button.textContent=t("Analysis details");button.onclick=()=>showLiveDetails(t("Analysis details"),details.innerHTML);
+    button.textContent=t("Compare estimates");
+    button.onclick=()=>{
+      showLiveDetails(t("Analysis details"),details.innerHTML);
+      const closeAnd=(fn)=>()=>{$("live-details-dialog").close();fn();};
+      $("bot-advice-deeper")?.addEventListener("click",closeAnd(()=>runLiveComparison(objective,true)));
+      $("bot-advice-focus")?.addEventListener("click",closeAnd(()=>runLiveComparison(contractFocused?"point_difference":"contract_success")));
+    };
     panel.append(button);
+    const knowledge=document.createElement("button");knowledge.type="button";knowledge.className="text-button advice-knowledge";
+    knowledge.textContent=t("What we know");knowledge.onclick=()=>switchView("knowledge");
+    panel.append(knowledge);
   }
   $("bot-advice-stop")?.addEventListener("click",cancelAdvice);
   $("bot-advice-deeper")?.addEventListener("click",()=>runLiveComparison(objective,true));
