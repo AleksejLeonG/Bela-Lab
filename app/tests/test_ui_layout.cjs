@@ -46,17 +46,21 @@ const base = process.env.BELA_UI_URL || 'http://127.0.0.1:8778';
     await page.evaluate(()=>Promise.all([...document.querySelectorAll("#my-hand img")].map(image=>image.decode())));
     assert.equal(await page.locator('#my-hand .playing-card').count(), expected);
     assert.ok(await page.locator('#my-hand button.legal:not(:disabled)').count() > 0);
+    if(mode==='bot' && expected===8) {
+      await page.locator('#my-hand .card-odds strong').first().waitFor();
+      assert.equal(await page.locator('#my-hand .card-odds strong').count(), await page.locator('#my-hand button.legal').count());
+    }
     for (const [w,h] of [[1440,900],[1366,768],[1024,700],[780,640],[768,598],[390,844]]) {
       await page.setViewportSize({width:w,height:h});
       if(mode==="manual")await page.waitForFunction(()=>document.querySelector("#submit-play").getClientRects().length);
       const bounds = await page.evaluate(() => {
         const box = node => { const {top,left,bottom,right}=node.getBoundingClientRect(); return {top,left,bottom,right}; };
         const hits = [...document.querySelectorAll('#table-scene .seat:not(.bottom),#table-scene .trick-card')].map(box);
-        const cards = [...document.querySelectorAll('#my-hand .playing-card')].map(box);
+        const cards = [...document.querySelectorAll('#my-hand .playing-card,#my-hand .card-odds strong')].map(box);
         const overlap = (a,b) => Math.min(a.right,b.right)-Math.max(a.left,b.left)>1 && Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
         const limit = innerWidth<=760?document.querySelector('.sidebar').getBoundingClientRect().top:innerHeight;
         const act = document.querySelector('#submit-play');
-        return {overlap:cards.some(card=>hits.some(region=>overlap(card,region))), above:cards.every(card=>card.bottom<=limit+1), horizontal:document.documentElement.scrollWidth<=innerWidth+1,
+        return {overlap:cards.some(card=>hits.some(region=>overlap(card,region))), above:cards.every(card=>card.bottom<=Math.min(limit,box(document.querySelector("#table-board")).bottom)+1), horizontal:document.documentElement.scrollWidth<=innerWidth+1,
           action: act.getClientRects().length ? box(act) : null, limit};
       });
       assert.ok(!bounds.overlap && bounds.above && bounds.horizontal, mode+' '+expected+' @ '+w+'x'+h+': '+JSON.stringify(bounds));
@@ -64,6 +68,18 @@ const base = process.env.BELA_UI_URL || 'http://127.0.0.1:8778';
       if(process.env.BELA_CAPTURE_DIR && (w===1440 || w===390 || w===780)){
         await page.screenshot({path:process.env.BELA_CAPTURE_DIR+'/'+mode+'-'+expected+'-'+w+'.png'});
       }
+    }
+    if(mode==='bot' && expected===8){
+      await page.locator('#table-coach-open').click();
+      const list=page.locator('#table-inspector-sheet .coach-list li');
+      await list.first().waitFor();
+      assert.equal(await list.count(), await page.locator('#my-hand button.legal').count());
+      await page.setViewportSize({width:1366,height:768});
+      await page.locator('#bot-live-advice .button.full').click();
+      await page.locator('#live-details-dialog .bot-advice-scroll').waitFor();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await page.locator('#table-inspector-sheet').waitFor({state:'hidden'});
     }
     if(mode==='manual' && expected===7){
       await page.keyboard.press('Control+2');

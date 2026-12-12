@@ -32,7 +32,7 @@ app/
     interfaces/
       dashboard.py          Local browser server and dashboard API
       analysis_jobs.py      Background analysis, cancellation and stale results
-      web/                  HTML, CSS, JavaScript and Croatian translations
+      web/                  Bundled UI, styles, assets, controllers and Croatian translations
       player_cli.py         Console for entering your real game
       simulator_cli.py      Development simulator and command dispatch
       trump_cli.py          Local trump advice and JSON output
@@ -56,3 +56,5 @@ saved-game formats.
 
 See [development commands](../docs/DEVELOPMENT.md) for tests and launch options,
 and the [documentation index](../docs/README.md) for detailed engine references.
+
+The React and TypeScript frontend lives in [frontend/](frontend/README.md). Run its build after changing the UI source.

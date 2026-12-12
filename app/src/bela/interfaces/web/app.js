@@ -34,22 +34,18 @@ function setBusy(value) {
   busy = value;
   document.body.classList.toggle("busy", value);
   document.querySelectorAll("dialog button[type=submit]").forEach(b => b.disabled = value);
+  document.querySelectorAll("[data-game-mode]").forEach(button=>button.disabled=value||!appLoaded);
   $("save-status").textContent = value ? t("Validating and saving…") : t("All accepted changes saved");
 }
-async function request(path, payload) {
-  const response = await fetch(path, payload === undefined ? {headers:{"Accept-Language":language}} : {
-    method:"POST", headers:{"Content-Type":"application/json", "Accept-Language":language}, body:JSON.stringify({...context(), ...payload})
-  });
-  const result = await response.json();
-  if (!response.ok) {
-    if (response.status === 409) {
-      state = await (await fetch("/api/state")).json();
-      selectedPlay = null;
-      render();
-    }
-    throw new Error(result.error || t("Request failed."));
-  }
-  return result;
+function request(path,payload){
+  return BelaUI.request(path,payload,context(),language,async()=>{
+    state=await (await fetch("/api/state")).json();
+    selectedPlay=null;
+    render();
+  },t("Request failed."));
+}
+function currentDeck(){
+  return {t,suits:suitNames(),rank:deckRank,seat:seatName,illustrated:!!state.illustrated_deck,hungarian:hungarianDeck()};
 }
 async function mutate(path, payload = {}, message = t("Change saved.")) {
   if (busy) return false;
@@ -77,13 +73,7 @@ function cardMarkup(code, {selected=false, legal=false, disabled=false, table=fa
   return l`<button class="playing-card ${red(code)?"red":""} ${selected?"selected":""} ${legal?"legal":""} ${table?"on-table":""}" data-card="${code}" aria-label="${suitNames()[code[0]]} ${deckRank(code.split("_")[1])}" ${disabled?"disabled":""}><img class="hungarian-face" src="${face}" alt="" aria-hidden="true" draggable="false"><span class="card-rank">${code.split("_")[1]}</span><span class="card-center">${SYMBOLS[code[0]]}</span><span class="card-bottom">${SYMBOLS[code[0]]}</span></button>`;
 }
 function picker(target, selected, onPick, disabled = () => false) {
-  target.innerHTML = SUITS.map(suit => l`<div class="suit-row"><span class="suit-label ${red(suit)?"red":""}" aria-label="${suitNames()[suit]}">${suitMarkup(suit)}</span>${RANKS.map(rank => {
-    const code = l`${suit}_${rank}`;
-    return l`<button type="button" class="mini-card ${red(code)?"red":""} ${selected.has(code)?"selected":""}" data-card="${code}" aria-label="${suitNames()[suit]} ${rank}" aria-pressed="${selected.has(code)}" ${disabled(code)?"disabled":""}>${rank}</button>`;
-  }).join("")}</div>`).join("");
-  target.querySelectorAll("[data-card]").forEach(button => button.addEventListener("click", () => {
-    if (!busy) onPick(button.dataset.card);
-  }));
+  BelaUI.picker(target,{deck:currentDeck(),suits:SUITS,ranks:RANKS,selected,disabled,pick:code=>{if(!busy)onPick(code);}});
 }
 function toggleCard(set, card, max=8) {
   if (set.has(card)) set.delete(card);
@@ -107,8 +97,8 @@ function switchView(view) {
     toolsNav.open=document.documentElement.dataset.shell!=="desktop"&&toolView&&!window.matchMedia("(max-width:760px)").matches;
     toolsNav.classList.toggle("has-active",toolView);
   }
-  document.querySelectorAll(".view").forEach(node => node.hidden = node.id !== `view-${view}`);
-  document.querySelectorAll(".nav-item").forEach(node => {
+  BelaUI.navigation({view});
+  document.querySelectorAll(".nav-item:not(nav > .nav-item)").forEach(node => {
     node.classList.toggle("active", node.dataset.view === view);
     if (node.dataset.view === view) node.setAttribute("aria-current", "page");
     else node.removeAttribute("aria-current");
@@ -140,7 +130,6 @@ function switchTab(tab) {
 function render() {
   const m = state.match;
   $("version-label").textContent = state.version ? t("Version")+" "+state.version : "";
-  $("saved-count").textContent = state.saved.length;
   const ownTeam = m ? m.setup.player % 2 : 0;
   $("score-strip").innerHTML = [0,1].map(team => l`<div class="score-card ${team===ownTeam?"our-team":""}"><div class="score-label">${m && team===ownTeam?t("OUR TEAM"):t("TEAM ")+team} <span>· ${team} + ${team+2}</span></div><div class="score-value">${m?.score[team] ?? 0}<small>points</small></div><span class="suit-icon">${team===ownTeam?"♣":"♤"}</span></div>`).join("") + l`<div class="score-card compact"><div class="score-label">TRUMP</div><div class="score-value">${m?suitPrefix(m.setup.trump)+" "+suitNames()[m.setup.trump]:"—"}</div><div class="score-detail">${m?t("Called by player ")+m.setup.caller:t("Awaiting selection")}</div></div><div class="score-card compact"><div class="score-label">DEAL ${m?.deal_number ?? "—"}</div><div class="score-value">${m?Math.min(m.completed_tricks.length+1,8):"—"}<small>/ 8 tricks</small></div><div class="score-detail">${m?t("Dealer: player ")+m.setup.dealer:t("New match")}</div></div>`;
   $("match-name").textContent = m?.name ?? t("Your next move starts here");
@@ -168,24 +157,12 @@ function render() {
 function seatName(player,own){
   return t(["You","Right opponent","Partner","Left opponent"][(player-own+4)%4]);
 }
-function tableSeatMarkup({offset,player,active,count,flags=[]}){
-  const positions=["bottom","right","top","left"];
-  const role=t(offset===0?"You":offset===2?"Partner":offset===1?"Right opponent":"Left opponent");
-  const backs=offset&&count?'<span class="seat-cards" aria-hidden="true">'+
-    "<i></i>".repeat(Math.min(count,8))+'</span>':"";
-  return '<div class="seat '+positions[offset]+(active?' on-turn':'')+'">'+backs+
-    '<span class="avatar" aria-hidden="true">'+player+'</span><div class="seat-identity"><div class="seat-name">'+role+
-    ' <span>· '+player+'</span></div><div class="seat-meta">'+count+' '+t("cards")+(flags.length?" · "+flags.join(" · "):"")+
-    '</div></div></div>';
-}
-
 function trickCardsMarkup(plays, own){
   const seatPositions=["bottom","right","top","left"];
   return plays.map(({player,card})=>{
     const offset=(player-own+4)%4;
-    const name=t(offset===0?"You":offset===2?"Partner":"Opponent");
-    const label=offset%2?`${name} ${player}`:name;
-    return `<div class="trick-card ${seatPositions[offset]}" data-trick-seat="${player}">
+    const label=seatName(player,own);
+    return `<div class="trick-card ${seatPositions[offset]}" data-trick-seat="${player}" role="group" aria-label="${escapeHtml(label)}">
       ${cardMarkup(card,{table:true,disabled:true})}
       <span class="trick-card-owner">${escapeHtml(label)}</span>
     </div>`;
@@ -198,22 +175,15 @@ function renderBoard() {
   contract.hidden=!m||botMode()&&state.bot?.calling;
   if(m&&!contract.hidden){
     const caller=m.setup.caller,own=m.setup.player;
-    const role=caller===own?t("You"):caller%2===own%2?t("Partner"):t("Opponent");
-    contract.innerHTML=`<div class="table-contract-trump"><span>${t("Trump")}</span><strong>${suitMarkup(m.setup.trump)} ${escapeHtml(suitNames()[m.setup.trump])}</strong></div><div><span>${t("Called by")}</span><strong>${role} · ${t("Player")} ${caller}</strong></div><div><span>${t("Calling position")}</span><strong>${(caller-m.setup.dealer+4)%4||4} / 4</strong></div><span class="table-contract-team">${t(caller%2===own%2?"Our team called":"Opponents called")}</span>`;
+    contract.innerHTML=`<div class="table-contract-trump"><span>${t("Trump")}</span><strong>${suitMarkup(m.setup.trump)} ${escapeHtml(suitNames()[m.setup.trump])}</strong></div><div class="rail-caller"><span>${t("Called by")}</span><strong>${seatName(caller,own)}</strong></div><div><span>${t("Calling position")}</span><strong>${(caller-m.setup.dealer+4)%4||4} / 4</strong></div><span class="table-contract-team">${t(caller%2===own%2?"Our team called":"Opponents called")}</span>`;
   }
   if (!m) {
-    $("table-scene").replaceChildren();
+    BelaUI.table(null);
     $("turn-message").textContent = "";
     return;
   }
-  const seats = [0,1,2,3].map(offset => {
-    const player = (m.setup.player+offset)%4;
-    const flags = [m.setup.dealer===player?t("dealer"):null,m.setup.caller===player?t("caller"):null].filter(Boolean);
-    return tableSeatMarkup({offset,player,active:m.next_player===player,count:m.remaining_counts[player],flags});
-  }).join("");
   const visibleTrick=botMode()&&state.bot?.awaiting_trick?m.completed_tricks.at(-1):m.trick;
-  const played = trickCardsMarkup(visibleTrick.plays,m.setup.player);
-  $("table-scene").innerHTML = l`<div class="board-wordmark">bela<small>CROATIAN BELA</small></div>${seats}${played}`;
+  BelaUI.table({deck:currentDeck(),position:m,setup:m.setup,plays:visibleTrick.plays});
   let message = m.phase==="declarations" ? t("Record public melds, then confirm their outcome.") : m.next_player===m.setup.player ? t("Your turn. Choose one of the legal cards.") : m.next_player!==null ? l`Player to act: ${m.next_player}. Record their card.` : t("The deal is finished. Scoring is confirmed.");
   if (m.winner!==null) message = l`Match finished. Winning team: ${m.winner}.`;
   $("turn-message").textContent = message;
@@ -224,11 +194,13 @@ function renderHand() {
   const m = state.match;
   $("hand-count").textContent = l`${m?.hand.length ?? 0} / 8`;
   if(!botMode())document.querySelector("#view-table .hand-panel .legend").textContent=t("Legal move");
-  $("my-hand").innerHTML = m?.hand.length ? m.hand.map(c => {const options={legal:m.legal_cards.includes(c),selected:selectedPlay===c,disabled:m.next_player!==m.setup.player || !m.legal_cards.includes(c) || botMode()&&(state.bot?.awaiting_trick||state.bot?.declarations_pending)};return botMode()?botHandCard(c,options):cardMarkup(c,options);}).join("") : l`<div class="empty-hand">${m?t("You have played all your cards."):t("Your eight cards will appear here.")}</div>`;
-  $("my-hand").querySelectorAll("[data-card]").forEach(button => button.addEventListener("click", () => {
-    if(botMode()){botAction("/api/bot/play",{card:button.dataset.card}).catch(()=>{});return;}
-    selectManualCard(button.dataset.card);
-  }));
+  const bots=botMode();
+  BelaUI.hand({live:true,
+    deck:currentDeck(),cards:m?.hand||[],legal:m?.legal_cards||[],bots,selected:selectedPlay,
+    canPlay:!!m&&m.next_player===m.setup.player&&!(bots&&(state.bot?.awaiting_trick||state.bot?.declarations_pending)),
+    empty:t(m?"You have played all your cards.":"Your eight cards will appear here."),
+    pick:code=>bots?botAction("/api/bot/play",{card:code}).catch(()=>{}):selectManualCard(code)
+  });
   $("hand-note").textContent = m && m.next_player===m.setup.player ? t("Highlighted cards are legal. Their order is not a recommendation.") : t("Other players' unrevealed cards stay hidden.");
 }
 function selectManualCard(code){
@@ -327,11 +299,11 @@ function renderHistory() {
   $("deal-history").innerHTML = m ? m.deals.map(d=>l`<div class="deal-row"><strong>Deal ${d.number}</strong><span>${phases()[d.phase]}</span><span>${d.tricks} tricks</span><strong>${d.score[0]} : ${d.score[1]}</strong></div>`).join("") : t('<div class="recent-empty">No open match.</div>');
 }
 let libraryProgress={};
-const savedMatchMeta=match=>escapeHtml([
+const savedMatchMeta=match=>[
   t(match.mode==="bots"?"Bot game":"Manual input"),
   t("Deal")+" "+match.deals,
   new Date(match.modified*1000).toLocaleString(language==="hr"?"hr-HR":"en-GB",{dateStyle:"medium",timeStyle:"short"})
-].join(" · "));
+].join(" · ");
 async function refreshLibrary(){
   try{
     const result=await request("/api/library/progress");
@@ -340,23 +312,11 @@ async function refreshLibrary(){
     renderLibrary();
   }catch(error){if(currentView==="saved")showError(error.message);}
 }
-function renderLibrary() {
-  const e=escapeHtml;
-  const progress=match=>libraryProgress[match.id]?.revision===match.revision?libraryProgress[match.id]:null;
-  const matches=state.saved;
-  const latest=matches.find(match=>progress(match)?.finished!==true);
-  const actions=(match,featured=false)=>{
-    const load=`<button type="button" class="button ${featured?"primary":"secondary"}" data-load="${e(match.id)}">${t("Continue")}</button>`;
-    const review=`<button type="button" class="button ${progress(match)?.finished?"primary":"secondary"}" data-review-match="${e(match.id)}">${t("Review")}</button>`;
-    return progress(match)?.finished?review+load:load+review;
-  };
-  const highlight=latest?`<section class="library-resume"><div><h2>${e(latest.name)}</h2><p>${savedMatchMeta(latest)}${progress(latest)?.score?" · "+progress(latest).score.join(" – ")+(progress(latest).tricks?(" · "+progress(latest).tricks+" / 8 "+t("tricks")):""):""}</p></div><div class="library-actions">${actions(latest,true)}</div></section>`:"";
-  const others=matches.filter(match=>match!==latest);
-  const rows=others.map(match=>`<li><div><strong>${e(match.name)}</strong><p>${savedMatchMeta(match)}</p></div><div class="library-actions">${actions(match)}</div></li>`).join("");
-  $("library-content").innerHTML=matches.length?highlight+(rows?`<ul class="library-rows">${rows}</ul>`:""):
-    `<div class="empty-section"><h3>${t("No saved matches")}</h3><p>${t("Start a match or import a player archive.")}</p></div>`;
-  $("library-content").querySelectorAll("[data-load]").forEach(button=>button.onclick=action(async()=>{await mutate("/api/load",{id:button.dataset.load},t("Match loaded."));switchView("table");}));
-  $("library-content").querySelectorAll("[data-review-match]").forEach(button=>button.onclick=()=>{reviewMatchId=button.dataset.reviewMatch;switchView("review");});
+function renderLibrary(){
+  BelaUI.library({t,matches:state.saved,progress:libraryProgress,meta:savedMatchMeta,
+    load:action(async id=>{if(await mutate("/api/load",{id},t("Match loaded.")))switchView("table");}),
+    review:id=>{reviewMatchId=id;switchView("review");}
+  });
 }
 
 async function openDemo() {
@@ -439,7 +399,7 @@ $("resume-saved").onclick=action(async()=>{
   render();
   $("error-banner").hidden=true;
 });
-document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>switchView(button.dataset.view)));
+document.querySelectorAll("[data-view]:not(nav > .nav-item)").forEach(button=>button.addEventListener("click",()=>switchView(button.dataset.view)));
 document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>switchTab(button.dataset.tab)));
 document.querySelectorAll("[data-close]").forEach(button=>button.addEventListener("click",()=>$(button.dataset.close).close()));
 $("dismiss-error").addEventListener("click",()=>$("error-banner").hidden=true);
@@ -609,104 +569,44 @@ function bindTabKeyboard(container,attribute,activate){
   });
 }
 function initAppWorkspace(){
-  if($("app-inspector"))return;
+  if(document.body.classList.contains("native-workspaces"))return;
   document.body.classList.add("native-workspaces");
-  const tools=$("tools-nav"),toolSection=document.createElement("section");toolSection.id="tools-nav";toolSection.className="nav-tools";
-  toolSection.innerHTML='<h2 data-app-label="Tools"></h2>';
-  const toolsList=tools.querySelector(".nav-tools-items");
-  const advanced=document.createElement("details");
-  advanced.className="app-advanced-tools";
-  advanced.innerHTML='<summary data-app-label="Advanced tools"></summary>';
-  for(const view of ["advice","trump","knowledge","history"]){advanced.append(toolsList.querySelector(`[data-view="${view}"]`));}
-  advanced.append($("demo"));
-  toolsList.append(advanced);
-  toolSection.append(toolsList);tools.replaceWith(toolSection);
-  const menuButton=document.createElement("button");menuButton.type="button";menuButton.className="app-tools-toggle";menuButton.setAttribute("aria-controls","tools-nav");menuButton.setAttribute("aria-expanded","false");
-  menuButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg><span data-app-label="Tools"></span>';
+  const menuButton=document.querySelector(".app-tools-toggle");
   menuButton.onclick=()=>{const open=document.querySelector(".sidebar").classList.toggle("tools-open");menuButton.setAttribute("aria-expanded",String(open));};
-  document.querySelector(".sidebar nav").append(menuButton);
-  const preferences=document.querySelector(".preferences"),settings=document.createElement("dialog");settings.id="app-settings";
-  settings.innerHTML=`<div class="dialog-heading"><h2>${t("Settings")}</h2><button type="button" class="close-button" aria-label="${t("Close")}">×</button></div><div class="app-settings-body"></div>`;
-  settings.querySelector(".close-button").onclick=()=>settings.close();document.body.append(settings);
-  const names=document.createElement("select");names.id="suit-names-select";
-  names.innerHTML='<option value="standard">Hearts, Spades, Diamonds, Clubs</option><option value="hungarian">Hearts, Leaves, Bells, Acorns</option>';
+  const settings=$("app-settings"),names=$("suit-names-select");
   names.value=document.documentElement.dataset.suitNames||"standard";
   names.addEventListener("change",()=>{document.documentElement.dataset.suitNames=names.value;savePreference("bela.suitNames",names.value);refreshDeckPresentation();});
-  preferences.append(names);
-  for(const [id,label,description] of [["suit-names-select","Suit names","Independent of the card artwork."],["card-style-select","Card style","Choose the artwork used at the table."],["language-select","Language","Interface language."],["theme-toggle","Appearance","Switch between light and dark."]]){
-    const row=document.createElement("div");row.className="preference-row";
-    row.innerHTML=`<div><label for="${id}" data-app-label="${label}"></label><p data-app-label="${description}"></p></div>`;
-    row.append($(id));settings.querySelector(".app-settings-body").append(row);
-  }
-  preferences.remove();
-  const inlineChoice=document.createElement("label");
-  inlineChoice.className="inline-estimate-setting";
-  inlineChoice.innerHTML='<input id="inline-estimates" type="checkbox"><span data-app-label="Show estimates under cards"></span>';
-  settings.querySelector(".app-settings-body").append(inlineChoice);
   const inlineField=$("inline-estimates");
-  inlineField.checked=readPreference("bela.inlineEstimates","off")==="on";
+  inlineField.checked=readPreference("bela.inlineEstimates","on")==="on";
   inlineField.onchange=()=>{
     savePreference("bela.inlineEstimates",inlineField.checked?"on":"off");
     renderBotAdvice();
   };
-  const settingsButton=document.createElement("button");settingsButton.type="button";settingsButton.id="app-settings-open";settingsButton.className="app-settings-button";
-  settingsButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg><span data-app-label="Settings"></span>';
+  const settingsButton=$("app-settings-open");
   settingsButton.onclick=()=>{clearTimeout(botTimer);settings.showModal();};settings.addEventListener("close",scheduleBotTurn);
-  const footer=document.querySelector(".sidebar-bottom");footer.replaceChildren(settingsButton);placeAppSettings();
+  placeAppSettings();
   window.matchMedia("(max-width:760px)").addEventListener("change",()=>{
     placeAppSettings();
-    $("table-inspector-sheet")?.close();
     arrangePhaseControls();
   });
-  compactTable.addEventListener("change",()=>{
-    $("table-inspector-sheet")?.close();
-    arrangePhaseControls();
-  });
-  const pause=document.createElement("button");pause.id="app-pause";pause.type="button";pause.className="button secondary";
-  pause.onclick=()=>{botPaused=!botPaused;render();};
-  const session=document.createElement("details");session.id="session-menu";
-  session.innerHTML='<summary id="session-menu-label"></summary><div class="session-menu-items"></div>';
-  document.querySelector(".sidebar").append(session);
-  const sessionItems=session.querySelector(".session-menu-items");
-  $("session-menu-label").id="app-session-context";
-  sessionItems.append($("new-match"),document.querySelector(".game-mode-bar"));
-  const entry=document.createElement("button");entry.type="button";entry.className="text-button";entry.dataset.appLabel="Start screen";
+  compactTable.addEventListener("change",arrangePhaseControls);
+  const session=$("session-menu"),entry=$("start-screen");
+  $("app-pause").onclick=()=>{botPaused=!botPaused;render();};
   entry.onclick=()=>{session.open=false;showEntry=true;render();};
-  sessionItems.append(entry);
-  document.querySelector(".header-actions").prepend(pause);
+
   $("my-hand").addEventListener("focusin",event=>{
     if(event.target.dataset.card)lastHandFocus=event.target.dataset.card;
   });
-  const inspector=document.createElement("section");inspector.id="app-inspector";inspector.setAttribute("aria-label",t("Game inspector"));
-  inspector.innerHTML=`<div class="app-inspector-tabs" role="tablist" aria-label="${t("Game inspector")}">${[["advice","Advice"],["scores","Score"],["events","Events"]].map(([id,label])=>`<button type="button" id="inspector-tab-${id}" role="tab" data-inspector-tab="${id}" aria-controls="app-pane-${id}">${t(label)}</button>`).join("")}</div>${["advice","scores","events"].map(id=>`<section id="app-pane-${id}" role="tabpanel" aria-labelledby="inspector-tab-${id}" data-inspector-pane="${id}"></section>`).join("")}`;
-  document.querySelector("#view-table .input-column").append(inspector);
-  $("app-pane-advice").append($("bot-controls"),document.querySelector(".input-panel"));
-  document.querySelector(".insight-panel").remove();
-  $("app-pane-scores").innerHTML='<div id="scorebook-contract"></div><button class="button secondary" id="scorebook-declarations" type="button" hidden></button>';
+  const inspector=$("app-inspector");
   $("scorebook-declarations").onclick=()=>$("bot-show-declarations")?.click();
-  $("app-pane-scores").append($("live-scores"));const recent=document.querySelector(".recent-panel");recent.open=true;$("app-pane-events").append(recent,$("export"));
   inspector.querySelectorAll("[data-inspector-tab]").forEach(button=>button.onclick=()=>setAppInspector(button.dataset.inspectorTab));
   bindTabKeyboard(inspector,"data-inspector-tab",setAppInspector);setAppInspector(appInspectorTab);
-  const ledger=document.createElement("section");ledger.id="app-scoreline";ledger.setAttribute("aria-label",t("Deal and match scores"));
-  const rail=document.createElement("div");rail.className="table-rail";
-  rail.append(ledger,$("table-contract"),pause);document.querySelector(".board-panel").prepend(rail);
-  const phaseControls=document.createElement("div");phaseControls.id="table-phase-controls";phaseControls.hidden=true;
-  const boardFooter=document.querySelector(".board-footer");
-  boardFooter.before(phaseControls);
-  const handHeading=document.querySelector("#table-board>.hand-panel .panel-heading");
-  handHeading.prepend($("turn-message"));
-  handHeading.insertAdjacentHTML("beforeend",'<button type="button" id="table-coach-open" class="text-button" aria-haspopup="dialog" data-app-label="Coach" hidden></button>');
-  boardFooter.insertAdjacentHTML("beforeend",'<div class="table-actions"><button id="previous-trick" type="button" class="text-button" data-app-label="Previous trick" hidden></button><button id="table-inspector-open" type="button" class="text-button" aria-haspopup="dialog" data-app-label="Table tools"></button></div>');
+  const ledger=$("app-scoreline");
   $("previous-trick").onclick=()=>{session.open=false;showPreviousTrick();};
-  sessionItems.append($("edit-setup"),$("previous-trick"));
   session.addEventListener("click",event=>{
     if(event.target.closest("#new-match,#edit-setup,[data-game-mode]"))session.open=false;
   });
-  $("input-play").insertAdjacentHTML("beforeend",'<div id="record-recent" hidden><span id="record-last"></span></div>');
-  $("record-recent").append($("undo"));
-  const sheet=document.createElement("dialog");sheet.id="table-inspector-sheet";
-  sheet.innerHTML='<div class="dialog-heading"><h2 data-app-label="Table tools"></h2><button type="button" class="close-button">×</button></div>';
-  document.body.append(sheet);
+  const sheet=$("table-inspector-sheet");
   const open=$("table-inspector-open"),close=sheet.querySelector(".close-button");
   let returnFocus=null;
   function openTools(tab,trigger){
@@ -731,7 +631,6 @@ function initAppWorkspace(){
     if(currentView==="table")(card||returnFocus)?.focus({preventScroll:true});
     scheduleBotTurn();
   });
-  document.querySelector(".brand-mark").innerHTML='<img src="/favicon.svg" alt="" width="24" height="24">';
 }
 function placeAppSettings(){
   const button=$("app-settings-open");if(!button)return;
@@ -747,18 +646,14 @@ function arrangePhaseControls(){
   const botHost=calling?phase:$("app-pane-advice"),manualHost=tracking?phase:$("app-pane-advice");
   if(controls.parentElement!==botHost)botHost.prepend(controls);
   if(recorder.parentElement!==manualHost)manualHost.append(recorder);
-  phase.hidden=!calling&&!tracking;
+  phase.hidden=showEntry||(!calling&&!tracking);
 }
 function renderAppWorkspace(){
   initAppWorkspace();
   document.querySelector("main").setAttribute("aria-busy",String(!appLoaded));
   $("new-match").disabled=!appLoaded;
-  document.querySelectorAll("[data-game-mode]").forEach(button=>button.disabled=!appLoaded);
-  const icons={table:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 10h3v5H8zM13 9h3v5h-3z"/>',review:'<path d="M4 19V5m0 14h16M8 15l4-6 4 3 4-7"/>',saved:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 10v10"/>'};
-  for(const [view,label] of [["table","Play"],["review","Review"],["saved","Library"]]){
-    const button=document.querySelector(`.sidebar nav>[data-view="${view}"]`);
-    button.innerHTML=`<span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${icons[view]}</svg></span><span>${t(label)}</span>${view==="saved"?`<span id="saved-count" class="nav-count">${state.saved.length}</span>`:""}`;
-  }
+  document.querySelectorAll("[data-game-mode]").forEach(button=>button.disabled=busy||!appLoaded);
+  BelaUI.navigation({view:currentView,count:state.saved.length,t,go:switchView});
   const nameOptions=$("suit-names-select").options;
   nameOptions[0].textContent=["Hearts","Spades","Diamonds","Clubs"].map(t).join(", ");
   nameOptions[1].textContent=["Hearts","Leaves","Bells","Acorns"].map(t).join(", ");
@@ -768,9 +663,11 @@ function renderAppWorkspace(){
   if(appLastView!==currentView){document.querySelector(".sidebar").classList.remove("tools-open");document.querySelector(".app-tools-toggle").setAttribute("aria-expanded","false");appLastView=currentView;}
   const m=state.match,b=botMode()?state.bot:null,phase=b?.calling?"calling":b?.declarations_pending?"declarations":m?.phase;
   if(phase!==appPhase){if(["calling","declarations","playing"].includes(phase))appInspectorTab="advice";appPhase=phase;}
-  $("app-pause").hidden=!appLoaded||currentView!=="table"||!botMode()||!b||(!b.calling&&m?.phase!=="playing");
+  $("app-pause").hidden=!appLoaded||currentView!=="table"||!botMode()||!b||(!b.calling&&!b.awaiting_trick&&m?.phase!=="playing");
   $("app-pause").textContent=t(botPaused?"Resume":"Pause");$("app-pause").title=t(botPaused?"Resume bots":"Pause bots");$("app-pause").setAttribute("aria-pressed",String(botPaused));
-  $("app-session-context").textContent=currentView==="table"?(botMode()?b?.name:m?.name)||t("Session"):"";
+  const sessionName=currentView==="table"?(botMode()?b?.name:m?.name)||t("Session"):"";
+  $("app-session-context").textContent=sessionName;
+  $("session-menu").querySelector("summary").title=sessionName;
   if(currentView!=="table")$("session-menu").open=false;
   const ledger=$("app-scoreline"),score=botMode()&&b?.calling?b.score:m?.score,own=m?.setup.player%2||0;
   ledger.hidden=!score;
@@ -778,8 +675,7 @@ function renderAppWorkspace(){
   if(score){
     const dealScores=m&&!b?.calling?liveScoreData(m):null;
     const deal=dealScores?(dealScores.recorded||dealScores.earned):null;
-    const values=deal||score;
-    ledger.innerHTML=`<button id="scorebook-open" class="scorebook-trigger" type="button" aria-haspopup="dialog" title="${t("Scorebook")}">${t("Our team")} <strong>${values[own]}</strong><span aria-hidden="true">·</span> ${t("Their team")} <strong>${values[1-own]}</strong></button><span class="scoreline-context">${b?.calling?t("Trump calling"):t("Deal")+" "+m.deal_number+" · "+t("Trick")+" "+Math.min(m.completed_tricks.length+1,8)}</span>`;
+    BelaUI.score({deck:currentDeck(),own,score,deal,context:b?.calling?t("Trump calling"):t("Deal")+" "+m.deal_number+" · "+t("Trick")+" "+Math.min(m.completed_tricks.length+1,8)});
     const dealer=b?.calling?b.dealer:m.setup.dealer,player=m?.setup.player??0;
     const position=b?.calling?b.position:(m.setup.caller-dealer+4)%4||4;
     const priorPasses=b?.calling?b.passes:Array.from({length:position-1},(_,index)=>(dealer+index+1)%4);
@@ -791,37 +687,33 @@ function renderAppWorkspace(){
       t("Match total")+" "+score[own]+" – "+score[1-own],
     ].join(" / ");
   }
-  const board=$("table-scene"),ended=botMode()&&m&&!b?.calling&&["deal_finished","match_finished"].includes(m.phase);
+  const board=$("table-scene"),ended=botMode()&&m&&!b?.calling&&!b?.awaiting_trick&&["deal_finished","match_finished"].includes(m.phase);
   $("previous-trick").hidden=!m?.completed_tricks.length||!!b?.calling;
   $("scorebook-declarations").hidden=!b?.declarations||!!b?.calling;
   $("scorebook-declarations").textContent=t("Show declarations");
   $("undo").hidden=botMode();
   const ownTurn=!!m&&m.phase==="playing"&&m.next_player===m.setup.player&&!b?.calling&&!b?.awaiting_trick&&!b?.declarations_pending;
-  $("table-coach-open").hidden=!b||!ownTurn||showEntry;
-  if(ownTurn&&botMode()){
+  if(!botMode()||!ownTurn)$("hand-figures").hidden=true;
+  $("table-coach-open").hidden=!ownTurn||showEntry;
+  if(ownTurn){
     const lead=m.trick.plays[0]?.card;
     const mustFollow=lead&&m.legal_cards.length&&m.legal_cards.every(card=>card[0]===lead[0]);
     $("turn-message").textContent=!lead?t("Your lead"):mustFollow?t("Follow {suit}").replace("{suit}",suitNames()[lead[0]]):t("Your turn");
   }
-  if(ownTurn&&!botMode())$("turn-message").textContent=t("Your turn");
+
   if(!botMode()&&m?.phase==="playing"&&m.next_player!==null&&!ownTurn)
     $("turn-message").textContent=seatName(m.next_player,m.setup.player);
   $("turn-message").tabIndex=-1;
-  $("table-inspector-open").setAttribute("aria-label",t("Table tools"));
+  $("table-inspector-open").setAttribute("aria-label",t("Match history"));
   $("table-inspector-sheet").querySelector(".close-button").setAttribute("aria-label",t("Close"));
   document.body.classList.toggle("table-needs-input",!botMode()||!b);
   const handHeading=document.querySelector("#view-table .hand-panel .panel-heading");
   handHeading.classList.toggle("own-hand-turn",!!m&&m.phase==="playing"&&m.next_player===m.setup.player&&!b?.calling&&!b?.awaiting_trick&&!b?.declarations_pending);
   arrangePhaseControls();
   document.body.classList.toggle("app-session-ended",!!ended);
-  if(!showEntry&&!board.querySelector(".app-result")&&ended){
-    const finished=m.winner!==null,won=finished&&m.winner===own,recorded=m.result?.recorded;
-    const result=document.createElement("section");result.className="app-result";
-    result.innerHTML=`<span class="result-caption">${t(finished?"Match result":"Deal result")}</span><h2>${t(finished?(won?"You won the match":"Opponents won the match"):"Deal complete")}</h2><div class="app-result-score"><div><small>${t("Our team")}</small><strong>${m.score[own]}</strong></div><div><small>${t("Their team")}</small><strong>${m.score[1-own]}</strong></div></div><p>${recorded?t("Recorded this deal")+": "+recorded[own]+" – "+recorded[1-own]:t("Belot")}</p><div class="app-result-actions"></div>`;
-    const actions=result.querySelector(".app-result-actions");
-    for(const id of ["bot-next","bot-review"]){const button=$(id);if(button)actions.append(button);}
-    if(finished){const button=document.createElement("button");button.className="button primary";button.textContent=t("New match");button.onclick=()=>$("new-match").click();actions.prepend(button);}
-    board.append(result);
+  if(!showEntry&&ended){
+    BelaUI.result({deck:currentDeck(),match:m,own,next:action(()=>botAction("/api/bot/next")),
+      review:()=>{reviewMatchId=m.id;switchView("review");},start:()=>$("new-match").click()});
   }
   const welcome=appLoaded&&(showEntry||!m&&!b);
   document.body.classList.toggle("table-welcome",welcome);
@@ -831,7 +723,6 @@ function renderAppWorkspace(){
   if(welcome)$("session-menu").open=false;
   placeAppSettings();
   if(welcome&&!board.querySelector(".app-empty"))renderTableWelcome();
-  if(!welcome)board.querySelector(".app-empty")?.remove();
   const endedKey=ended?m.id+":"+m.deal_number:null;if(endedKey&&endedKey!==appEndedKey)appInspectorTab="scores";appEndedKey=endedKey;
   const scores=$("live-scores");scores.querySelector(".app-trick-list")?.remove();
   if(m&&!b?.calling){const data=liveScoreData(m);
@@ -846,23 +737,13 @@ function closeTools(){
 function renderTableWelcome(){
   const activeId=state.bot?.id||state.match?.id;
   const latest=state.saved.find(match=>match.id===activeId)||state.saved[0];
-  const fan=["H_A","S_Q","C_K"].map(card=>cardMarkup(card,{disabled:true})).join("");
-  $("table-scene").innerHTML=`<div class="app-empty"><div class="welcome-fan" aria-hidden="true">${fan}</div><div class="welcome-actions">
-    ${latest?`<button id="app-resume" class="button primary" type="button">${t("Resume")} · ${escapeHtml(latest.name)}</button><p class="welcome-progress">${savedMatchMeta(latest)}</p>`:""}
-    <button id="app-empty-new" class="button ${latest?"secondary":"primary"}" type="button">${t("Play with bots")}</button>
-    <button id="app-empty-manual" class="button secondary" type="button">${t("Track a real match")}</button>
-    <button id="app-empty-demo" class="text-button" type="button">${t("Try the demo")}</button>
-  </div></div>`;
-  $("app-empty-new").onclick=openBotSetup;
-  $("app-empty-manual").onclick=action(openManualSetup);
-  $("app-empty-demo").onclick=action(openDemo);
-  if(latest)$("app-resume").onclick=action(async()=>{
-    if(latest.id!==activeId){
-      await mutate("/api/load",{id:latest.id},t("Match loaded."));
-    }else{
-      showEntry=false;render();
-    }
-    $("turn-message").focus({preventScroll:true});
+  BelaUI.welcome({deck:currentDeck(),latest,meta:latest?savedMatchMeta(latest):"",
+    bots:openBotSetup,manual:action(openManualSetup),demo:action(openDemo),
+    resume:action(async()=>{
+      if(latest.id!==activeId)await mutate("/api/load",{id:latest.id},t("Match loaded."));
+      else{showEntry=false;render();}
+      $("turn-message").focus({preventScroll:true});
+    })
   });
 }
 async function openManualSetup(){

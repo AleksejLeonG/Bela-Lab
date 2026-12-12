@@ -530,7 +530,7 @@ def make_server(dashboard: Dashboard, port=8765):
                 raw = ("const CROATIAN = " + json.dumps(CROATIAN, ensure_ascii=False) + ";").encode("utf-8")
                 self._headers(200, "text/javascript; charset=utf-8", len(raw))
                 self.wfile.write(raw)
-            elif path in ("/", "/app.js", "/deck.js", "/advice.js", "/trump.js", "/predeal.js", "/review.js", "/review_analysis.js", "/bot_play.js", "/bot_advice.js", "/live_scores.js", "/review_coach.js", "/review_coach_jobs.js", "/review_board.js", "/review_layout.js", "/knowledge.js", "/i18n.js", "/preferences.js", "/style.css", "/workspace.css", "/desktop.css", "/table-room.css", "/favicon.svg"):
+            elif path in ("/", "/frontend.js", "/app.js", "/deck.js", "/advice.js", "/trump.js", "/predeal.js", "/review.js", "/review_analysis.js", "/bot_play.js", "/bot_advice.js", "/live_scores.js", "/review_coach.js", "/review_coach_jobs.js", "/review_board.js", "/review_layout.js", "/knowledge.js", "/i18n.js", "/preferences.js", "/style.css", "/workspace.css", "/desktop.css", "/table-room.css", "/adriatic.css", "/bay.svg", "/favicon.svg"):
                 file = WEB_ROOT / ("index.html" if path == "/" else path[1:])
                 raw = file.read_bytes()
                 content_type = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml"}[file.suffix]

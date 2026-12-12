@@ -12,9 +12,10 @@ from bela.analysis.sampling import HandSampler
 from bela.analysis.simulation_bridge import SimulationBridge
 from bela.gameplay.simulation import observe, play_card, settle_play
 
-from bela.gameplay.tracking import AddEvent, NextDeal, Play, UserMatch, replay_deal
+from bela.gameplay.tracking import AddEvent, NextDeal, Play, UserMatch, replay_deal, replay_positions
 from bela.storage.persistence import write_archive_text
-from bela.storage.user_storage import event_data, loads_user_match, setup_data
+from bela.storage.user_storage import _command_data, event_data, loads_user_match, setup_data
+from bela import RULESET_VERSION
 
 
 def position_key(deals, number, count):
@@ -91,6 +92,23 @@ def review_variations(snapshot, seed, trick_data):
 
 
 def review_view(match, storage, trick_data):
+    materialized = match.deals
+    keys = {(number, index): position_key(materialized, number, index)
+            for number, deal in enumerate(materialized)
+            for index, event in enumerate(deal.events) if isinstance(event, Play)}
+    command_keys = {}
+    if all(isinstance(command, (AddEvent, NextDeal)) for command in match.commands):
+        number = index = 0
+        for revision, command in enumerate(match.commands):
+            if isinstance(command, NextDeal):
+                number += 1
+                index = 0
+            else:
+                if isinstance(command.event, Play):
+                    command_keys[revision] = keys[number, index]
+                index += 1
+    archive_commands = [_command_data(command) for command in match.commands]
+    initial = setup_data(match.initial)
     notes = read_feedback(storage, match.id)
     advice = {}
     skipped = 0
@@ -100,14 +118,25 @@ def review_view(match, storage, trick_data):
                 record = json.loads(line)
                 if record.get("format") != "bela-analysis-record" or record.get("input", {}).get("id") != match.id:
                     continue
-                original = loads_user_match(json.dumps(record["input"]))
-                n = len(original.deals) - 1
-                count = len(original.deals[-1].events)
-                if n >= len(match.deals) or count >= len(match.deals[n].events):
-                    continue
-                key = position_key(original.deals, n, count)
-                if key != position_key(match.deals, n, count):
-                    continue
+                source = record["input"]
+                commands = source["commands"]
+                # Saved advice for an exact, append-only prefix can use the match's
+                # already validated public history. Edits use the archive reader.
+                if (command_keys and source.get("format") == "bela-player-session"
+                        and type(source.get("schema_version")) is int and source["schema_version"] == 1
+                        and source.get("ruleset_version") == RULESET_VERSION
+                        and source.get("initial") == initial and isinstance(commands, list)
+                        and commands == archive_commands[:len(commands)]):
+                    key = command_keys.get(len(commands))
+                    if key is None:
+                        continue
+                else:
+                    original = loads_user_match(json.dumps(source))
+                    n = len(original.deals) - 1
+                    count = len(original.deals[-1].events)
+                    key = keys.get((n, count))
+                    if key is None or key != position_key(original.deals, n, count):
+                        continue
                 advice.setdefault(key, []).append({"record_id": record["record_id"],
                     "created_at": record.get("created_at"), "advice": record["advice"],
                     "source": record.get("context", {}).get("source", "dashboard")})
@@ -116,14 +145,14 @@ def review_view(match, storage, trick_data):
     for records in advice.values():
         records.sort(key=lambda record: (record.get("created_at") or "", record["record_id"]))
     deals = []
-    for number, deal in enumerate(match.deals):
+    for number, deal in enumerate(materialized):
         frames = []
+        positions = replay_positions(deal.setup, deal.events)
         for index, event in enumerate(deal.events):
             if not isinstance(event, Play):
                 continue
-            before = replay_deal(deal.setup, deal.events[:index])
-            after = replay_deal(deal.setup, deal.events[:index + 1])
-            key = position_key(match.deals, number, index)
+            before, after = positions[index:index + 2]
+            key = keys[number, index]
             completed = len(after.completed_tricks) > len(before.completed_tricks)
             trick = after.completed_tricks[-1] if completed else after.current_trick
             frames.append({"key": key, "event_index": index, "trick_number": len(before.completed_tricks) + 1,

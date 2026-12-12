@@ -1,15 +1,15 @@
-# Bela Lab 1.0.1
+# Bela Lab 1.1.0
 
 Bela Lab is a free Windows desktop app for playing, tracking and reviewing
 four-player Croatian Bela. Games and analysis run on your computer.
 
 ## Run the Windows app
 
-**[Download Bela Lab 1.0.1 Setup for Windows](https://github.com/AleksejLeonG/Bela-Lab/releases/download/v1.0.1/Bela-Lab-1.0.1-Windows-x64-Setup.exe)** · [Release notes and checksums](https://github.com/AleksejLeonG/Bela-Lab/releases/tag/v1.0.1)
+**[Download Bela Lab 1.1.0 Setup for Windows](https://github.com/AleksejLeonG/Bela-Lab/releases/download/v1.1.0/Bela-Lab-1.1.0-Windows-x64-Setup.exe)** · [Release notes and checksums](https://github.com/AleksejLeonG/Bela-Lab/releases/tag/v1.1.0)
 
 ![Bela Lab showing an opening hand with the illustrated Hungarian deck](docs/images/bela-lab-play.png)
 
-*An opening hand in bot play. Open Coach to compare legal moves and see their estimates.*
+*The odds below each legal card estimate the chance of making the contract in this opening hand. Coach explains how the cards compare.*
 
 Download Setup from the release and follow the wizard. Then open
 **Bela Lab** from the Start menu.
@@ -19,7 +19,7 @@ notes, and preferences.
 
 The app requires Windows capable of running x64 programs and
 [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
-Setup is unsigned. The [release page](https://github.com/AleksejLeonG/Bela-Lab/releases/tag/v1.0.1)
+Setup is unsigned. The [release page](https://github.com/AleksejLeonG/Bela-Lab/releases/tag/v1.1.0)
 also offers a portable ZIP if you prefer to run the app from an extracted folder.
 
 - **Play against bots** to practice a full match, from trump calling to scoring.
@@ -66,6 +66,10 @@ contains and how to remove it.
 The Python engine and browser dashboard require Python 3.11 or newer. Start
 the local dashboard with **python app/run.py**. **START_BELA.cmd** opens the
 installed desktop app from a checkout.
+
+The interface uses React and TypeScript. The compiled frontend ships with
+the Python server and desktop build. To work on the interface, follow the
+[frontend guide](app/frontend/README.md).
 
 - [Windows build and release instructions](docs/DESKTOP_APP.md)
 - [Croatian Bela rules used by the engine](docs/RULES.md)

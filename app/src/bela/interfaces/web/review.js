@@ -12,14 +12,14 @@ async function loadReview(matchId=reviewMatchId){
   const serial=++reviewSerial;
   if(typeof matchId!=="string")matchId=reviewMatchId;
   const requestedId=matchId||state.match?.id||state.saved[0]?.id;
-  $("review-content").textContent=t("Loading review…");
+  BelaUI.reviewMessage(t("Loading review…"));
   try{
     const data=await request("/api/review"+(requestedId?"?match_id="+encodeURIComponent(requestedId):""));
     if(serial!==reviewSerial)return;
     reviewData=data;reviewMatchId=data.match_id;reviewDirty=false;
     reviewDeal=Math.min(reviewDeal,data.deals.length-1);reviewFrame=0;
     renderReview();
-  }catch(error){if(serial===reviewSerial)$("review-content").textContent=error.message;}
+  }catch(error){if(serial===reviewSerial)BelaUI.reviewMessage(error.message);}
 }
 
 function renderReview(){renderAnalysisBoard();}
@@ -57,15 +57,7 @@ function jumpToDecision(target){
     ($("review-compare")||$("review-next")||$("review-deal"))?.focus({preventScroll:true});
   }
 }
-function wireReview(){
-  $("review-refresh").onclick=()=>loadReview();
-  $("review-match").onchange=event=>{const id=event.target.value;loadReview(id);};
-  $("review-deal").onchange=event=>reviewNavigate(()=>{reviewDeal=Number(event.target.value);reviewFrame=0;});
-  if(!$("review-step"))return;
-  $("review-prev").onclick=()=>reviewNavigate(()=>reviewFrame--);
-  $("review-next").onclick=()=>reviewNavigate(()=>reviewFrame++);
-  $("review-step").onchange=event=>reviewNavigate(()=>reviewFrame=Number(event.target.value));
-  document.querySelectorAll("[data-review-trick]").forEach(button=>button.onclick=()=>reviewNavigate(()=>reviewFrame=reviewData.deals[reviewDeal].frames.findIndex(f=>f.trick_number===Number(button.dataset.reviewTrick))));
+function wireReviewNote(){
   const form=$("review-note-form");form.oninput=()=>{reviewDirty=true;$("review-note-status").textContent=t("Unsaved note");};
   form.onsubmit=action(async event=>{
     event.preventDefault();

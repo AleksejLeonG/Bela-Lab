@@ -64,7 +64,7 @@ async function main(){
   vm.runInContext('resetAdvice()',context);
   assert.equal(vm.runInContext('adviceIsRecommended()',context),true);
   assert.equal(vm.runInContext('adviceJob',context),null);
-  const html=fs.readFileSync(path.join(__dirname,"../src/bela/interfaces/web/index.html"),"utf8");
+  const html=fs.readFileSync(path.join(__dirname,"../frontend/src/games/bela/Tools.tsx"),"utf8");
   assert.match(html,/<details[^>]*id="advice-experimental"[^>]*>/);
   Object.assign(context,{red:()=>false,escapeHtml:x=>x,cardLabel:x=>x});
   const winner={self:0.25,partner:0.1,opponents:0.65};

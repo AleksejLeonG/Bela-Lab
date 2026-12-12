@@ -252,7 +252,6 @@
 :root .bot-mode #table-board .table-card{top:calc((100% - 220px) / 2)}
 :root .bot-mode #table-board .table-card.top{transform:translate(-60%,-45%) rotate(4deg)}
 :root .bot-mode #table-board .table-card.bottom{transform:translate(-40%,-30%) rotate(-4deg)}
-@media(min-width:1101px) and (max-height:800px){:root .bot-mode #table-board .seat.top{left:25%}}
 @media(max-width:1100px){:root body.analysis-mode .analysis-play-column{height:auto;overflow:visible}:root body.analysis-mode .review-workbench{height:auto;min-height:360px;max-height:700px}:root body.analysis-mode #review-table{height:440px;min-height:440px}}
 @media(max-width:760px){:root .bot-mode #table-board .table-card{top:18%}}
 

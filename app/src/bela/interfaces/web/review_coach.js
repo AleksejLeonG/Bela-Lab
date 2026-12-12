@@ -151,7 +151,7 @@ function renderReviewCoach(){
   $("coach-repeat").onchange=event=>{reviewCoachRepeat=event.target.checked;};
   target.querySelectorAll("[data-coach-frame]").forEach(button=>button.onclick=()=>{
     const di=Number(button.dataset.coachDeal),fi=Number(button.dataset.coachFrame);
-    reviewNavigate(()=>{reviewDeal=di;reviewFrame=fi;setReviewTab("analysis");});
+    reviewNavigate(()=>{reviewDeal=di;reviewFrame=fi;});
     if(reviewDeal===di&&reviewFrame===fi)document.querySelector(".analysis-layout")?.scrollIntoView({block:"start",behavior:"smooth"});
   });
 }

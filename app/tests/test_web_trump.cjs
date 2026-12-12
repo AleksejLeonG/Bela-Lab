@@ -66,9 +66,9 @@ async function main(){
     rankings:[{rank:1,action:'call',suit:'C',score:75,trump_count:3}]});await recommended;
   assert.match(elements.get('trump-results').innerHTML,/Hand-strength score/);
   assert.ok(!elements.get('trump-results').innerHTML.includes('%'),'Recommended heuristic does not invent probabilities');
-  const html=fs.readFileSync(path.join(__dirname,'../src/bela/interfaces/web/index.html'),'utf8');
+  const html=fs.readFileSync(path.join(__dirname,'../frontend/src/games/bela/Tools.tsx'),'utf8');
   assert.match(html,/<details[^>]*id="trump-experimental"[^>]*>/);
-  assert.ok(!html.match(/id="trump-use-monte-carlo"[^>]*checked/),'MC is opt-in');
+  assert.ok(!html.match(/id="trump-use-monte-carlo"[^>]*(?:checked|defaultChecked)/),'MC is opt-in');
   console.log('Trump settings, stale responses, forced calls, estimates and fallback display checks passed.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

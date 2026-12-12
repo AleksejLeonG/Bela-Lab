@@ -1,17 +1,41 @@
-"""Write Bela Lab's Tref acorn mark, inspired by the Hungarian deck."""
+"""Generate the overlapping cards mark for the browser and Windows launcher."""
 from pathlib import Path
+from PIL import Image, ImageDraw
 
-WEB = Path(__file__).resolve().parents[1] / 'src/bela/interfaces/web'
+APP = Path(__file__).resolve().parents[1]
+INK, PAPER, CORAL = "#172b51", "#fff9ec", "#ff8669"
+LEAVES = [(22,14.4,3.55),(18.6,19.1,3.35),(25.4,19.1,3.35)]
+STEM = [(21,17),(23,17),(23,21),(24.5,24),(19.5,24),(21,21)]
 
-SVG = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="6" fill="#253044"/>
-  <path d="M17 9c-.5-2.6-2.2-4-4.6-4.5" fill="none" stroke="#eccb7d" stroke-width="1.8" stroke-linecap="round"/>
-  <path d="M9 15h14v2c-.5 5.5-3.6 9.2-8 10.3C10.9 25.6 8.8 21.8 9 17z" fill="#e8ba5d"/>
-  <path d="M8.8 15.5C9 11.2 11.8 8.4 16 8.3c4.3-.1 7 2.4 7.3 5.7z" fill="#dc7562"/>
-  <path d="M7.8 15.5l16.1-2.2.6 4.5-16 2.2z" fill="#7bac8a"/>
-  <path d="M12 21.5c.6 1.3 1.3 2.1 2.4 2.8" fill="none" stroke="#fff0b6" stroke-width="1.2" stroke-linecap="round"/>
-</svg>
-'''
 
-if __name__ == '__main__':
-    (WEB / 'favicon.svg').write_text(SVG, encoding='utf-8')
+def generate():
+    svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">']
+    size = 32
+    icon = Image.new("RGBA",(40*size,40*size))
+    for angle, x, fill in [(-18,5,CORAL),(10,12,PAPER)]:
+        layer = Image.new("RGBA",icon.size)
+        draw = ImageDraw.Draw(layer)
+        svg.append(f'<g transform="rotate({angle} {x+10} 20)">')
+        svg.append(f'<rect x="{x}" y="6" width="20" height="28" rx="3.6" fill="{fill}" stroke="{INK}" stroke-width="1.5"/>')
+        draw.rounded_rectangle((x*size-24,6*size-24,(x+20)*size+24,34*size+24),
+                               radius=4.35*size,fill=fill,outline=INK,width=48)
+        if fill==PAPER:
+            for cx,cy,r in LEAVES:
+                svg.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{INK}"/>')
+                draw.ellipse(((cx-r)*size,(cy-r)*size,(cx+r)*size,(cy+r)*size),fill=INK)
+            points=" ".join(f"{a},{b}" for a,b in STEM)
+            svg.append(f'<polygon points="{points}" fill="{INK}"/>')
+            draw.polygon([(a*size,b*size) for a,b in STEM],fill=INK)
+            svg.append(f'<path d="M26 30h3" stroke="{CORAL}" stroke-width="1.8"/>')
+            draw.line((26*size,30*size,29*size,30*size), fill=CORAL,width=58)
+        svg.append("</g>")
+        icon.alpha_composite(layer.rotate(-angle,center=((x+10)*size,20*size)))
+    svg.append("</svg>")
+    (APP/"src/bela/interfaces/web/favicon.svg").write_text("\n".join(svg)+"\n",encoding="utf-8")
+    icon = icon.resize((256,256), Image.Resampling.LANCZOS)
+    icon.save(APP / "assets/bela-lab.png")
+    icon.save(APP / "assets/bela-lab.ico", sizes=[(n,n) for n in (16,24,32,48,64,128,256)])
+
+
+if __name__ == "__main__":
+    generate()

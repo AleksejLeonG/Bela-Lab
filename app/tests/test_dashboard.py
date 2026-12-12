@@ -128,7 +128,7 @@ class HttpDashboardTests(unittest.TestCase):
         return self.request("POST", path, json.dumps(payload), {"Content-Type": "application/json"})
 
     def test_static_assets_rules_and_no_directory_traversal(self):
-        for path in ("/", "/app.js", "/deck.js", "/cards/hungarian/H_J.svg", "/cards/hungarian/S_Q.svg", "/cards/hungarian/D_A.svg", "/cards/hungarian/C_10.svg", "/cards/hearts.svg", "/cards/leaves.svg", "/cards/bells.svg", "/cards/acorns.svg", "/advice.js", "/predeal.js", "/review.js", "/review_board.js", "/review_analysis.js", "/knowledge.js", "/i18n.js", "/preferences.js", "/locale.js", "/style.css", "/workspace.css", "/favicon.svg", "/api/rules", "/api/project-status"):
+        for path in ("/", "/adriatic.css", "/bay.svg", "/app.js", "/deck.js", "/cards/hungarian/H_J.svg", "/cards/hungarian/S_Q.svg", "/cards/hungarian/D_A.svg", "/cards/hungarian/C_10.svg", "/cards/hearts.svg", "/cards/leaves.svg", "/cards/bells.svg", "/cards/acorns.svg", "/advice.js", "/predeal.js", "/review.js", "/review_board.js", "/review_analysis.js", "/knowledge.js", "/i18n.js", "/preferences.js", "/locale.js", "/style.css", "/workspace.css", "/favicon.svg", "/api/rules", "/api/project-status"):
             with self.subTest(path=path):
                 status, headers, body = self.request("GET", path)
                 self.assertEqual(status, 200)
@@ -141,7 +141,7 @@ class HttpDashboardTests(unittest.TestCase):
             self.assertTrue(json.loads(body)["text"].startswith("# Bela Lab"))
         self.assertEqual(self.request("GET", "/api/legal/other")[0], 404)
         self.assertEqual(json.loads(self.request("GET", "/api/state")[2])["version"], __version__)
-        for path in ("/review_coach.js", "/review_coach_jobs.js"):
+        for path in ("/frontend.js", "/review_coach.js", "/review_coach_jobs.js"):
             status, headers, body = self.request("GET", path)
             self.assertEqual(status, 200)
             self.assertTrue(headers["Content-Type"].startswith("text/javascript"))

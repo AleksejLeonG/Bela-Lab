@@ -141,9 +141,34 @@ def _cards(cards):
         raise ValueError("Reveal 1–8 distinct cards.")
 
 
+@dataclass(frozen=True, slots=True)
+class ReplayPosition:
+    hand: frozenset[Card]
+    current_trick: Trick
+    completed_tricks: tuple[Trick, ...]
+    next_player: Seat | None
+    legal_actions: tuple[Card, ...]
+    revealed: tuple[frozenset[Card], ...]
+    remaining_counts: tuple[int, ...]
+    trick_points: tuple[int, ...]
+    trick_counts: tuple[int, ...]
+    awarded_melds: tuple[int, ...]
+
+
 @lru_cache(maxsize=256)
 def replay_deal(setup: DealSetup, events: tuple[Event, ...]) -> TrackedState:
     """Rebuild public state and prove that at least one legal hidden deal exists."""
+    return _replay_deal(setup, events)
+
+
+def replay_positions(setup: DealSetup, events: tuple[Event, ...]) -> tuple[ReplayPosition, ...]:
+    """Get read-only prefixes of a deal checked once in full."""
+    positions: list[ReplayPosition] = []
+    _replay_deal(setup, events, positions)
+    return tuple(positions)
+
+
+def _replay_deal(setup, events, positions=None):
     if not isinstance(setup, DealSetup) or not isinstance(events, tuple) or len(events) > 96:
         raise ValueError("Invalid deal record.")
     domains = [15 & ~(1 << setup.player)] * 32
@@ -174,7 +199,17 @@ def replay_deal(setup: DealSetup, events: tuple[Event, ...]) -> TrackedState:
             if not domains[card.id]:
                 raise InconsistentInput(f"The move contradicts known ownership of card {card}.")
 
+    def record_position():
+        actor = trick.next_player if phase == Phase.PLAYING else None
+        actions = legal_cards(hand, trick, setup.trump) if actor == setup.player else ()
+        positions.append(ReplayPosition(
+            frozenset(hand), trick, tuple(completed), actor, actions,
+            tuple(frozenset(cards) for cards in shown), tuple(remaining),
+            tuple(points), tuple(counts), tuple(awarded)))
+
     for event_index, event in enumerate(events):
+        if positions is not None:
+            record_position()
         try:
             if hasattr(event, "player"):
                 _seat(event.player)
@@ -332,6 +367,8 @@ def replay_deal(setup: DealSetup, events: tuple[Event, ...]) -> TrackedState:
     if not _allocation_exists(domains, checks):
         raise InconsistentInput("No card distribution satisfies all moves, melds "
                                 "and reveals. Check the last event or correct the history.")
+    if positions is not None:
+        record_position()
     return TrackedState(setup, frozenset(hand), trick, tuple(completed), phase,
                         tuple(frozenset(cards) for cards in shown), tuple(remaining),
                         tuple(points), tuple(counts), tuple(awarded), tuple(bela), result,

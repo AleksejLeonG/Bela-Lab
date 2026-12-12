@@ -1,0 +1,22 @@
+{
+  "name": "bela-lab-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "npm run check && esbuild src/main.tsx --bundle --minify --jsx=automatic --target=es2022 --outfile=../src/bela/interfaces/web/frontend.js --legal-comments=inline",
+    "watch": "esbuild src/main.tsx --bundle --jsx=automatic --target=es2022 --outfile=../src/bela/interfaces/web/frontend.js --watch",
+    "test": "npm run check && esbuild tests/frontend.test.jsx --bundle --platform=node --packages=external --jsx=automatic --outfile=node_modules/.cache/frontend.test.cjs && node node_modules/.cache/frontend.test.cjs"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3"
+  }
+}

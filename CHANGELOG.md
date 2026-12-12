@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- Play now shows the estimated odds beneath each legal card. Coach explains close decisions, the ranking and what each percentage measures.
+- A new club logo and illustrated Adriatic table accompany the redesigned Play, Review and Library screens.
+- The new React and TypeScript interface keeps the Python engine and existing save formats. The compiled interface is included in the Windows app.
+- Improved compact layouts and keyboard navigation. Coach stays open when resizing the window.
+
 ## 1.0.1
 
 - Redesigned the felt table around the turn cue, playing hand, and on-demand Coach.

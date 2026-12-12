@@ -95,6 +95,8 @@ const base = process.env.BELA_UI_URL || 'http://127.0.0.1:8778';
       await page.waitForFunction(rev => state.bot.revision > rev && !busy, revision);
     }
     await page.locator('#table-scene .app-result').waitFor();
+    assert.equal(await page.evaluate(() => Boolean(state.bot.awaiting_trick || busy)), false,
+      'Result actions must wait until the eighth trick has settled');
     assert.equal((await serverState()).match.completed_tricks.length, 8);
 
     await page.locator('#app-session-context').click();
@@ -150,6 +152,21 @@ const base = process.env.BELA_UI_URL || 'http://127.0.0.1:8778';
     await page.keyboard.press('Escape');
     await page.locator('#review-jump-decision').click();
     assert.ok(await page.locator('#review-compare').isVisible());
+    await page.locator('#review-flag-toggle').click();
+    const noteFrame = await page.evaluate(() => reviewFrame);
+    const note = 'React replay · <test> & Croatian č';
+    await page.locator('#review-note').fill(note);
+    await page.locator('#review-note-form button[type=submit]').click();
+    await page.waitForFunction(() => !reviewDirty && !reviewSaving);
+    assert.ok(await page.locator('#review-note-status').isVisible());
+    await page.keyboard.press('Escape');
+    await page.locator('nav > [data-view=saved]').click();
+    await page.locator('.library-resume').waitFor();
+    await page.locator('nav > [data-view=review]').click();
+    await page.locator('#review-next').waitFor();
+    for(let i=0;i<noteFrame;i++) await page.locator('#review-next').click();
+    await page.locator('#review-flag-toggle').click();
+    assert.equal(await page.locator('#review-note').inputValue(), note);
     assert.deepEqual(errors, []);
     console.log('PASS fresh storage, single-save bot setup, recovery, keyboard recording, undo, import and replay');
   } finally {

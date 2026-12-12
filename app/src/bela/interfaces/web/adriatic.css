@@ -1,0 +1,2147 @@
+/* Adriatic. Shared paper, type, controls and interaction colors. */
+:root {
+  --paper: #f0f3f9;
+  --surface: #fff;
+  --surface-raised: #f4f6fb;
+  --line: #dae1ed;
+  --ink: #142644;
+  --muted: #52647f;
+  --accent: #315abe;
+  --deep: #234faa;
+  --focus: #225ad2;
+  --gold: #a24720;
+  --brass: #b3462a;
+  --team-us: #315abe;
+  --team-them: #ab4227;
+  --nav: var(--surface);
+  --nav-active: var(--deep);
+  --nav-hover: #edf2fd;
+  --nav-text: var(--muted);
+  --table: #1c345c;
+  --table-ink: #fff;
+  --table-muted: #dbe8ff;
+  --table-edge: var(--line);
+  --turn: #ffdc94;
+  --card-back: #294886;
+  --card-detail: #b9cbee;
+  --display:
+    "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui,
+    sans-serif;
+  --tint: #eaf0ff;
+  --marker: #4973d7;
+  --hot: #ff835f;
+  --track: #dae3f5;
+  --room: 1120px;
+  --elevation: 0 6px 22px #1930500d, 0 1px 3px #14264408;
+}
+:root[data-theme="dark"] {
+  --paper: #0e1626;
+  --surface: #18243a;
+  --surface-raised: #202f49;
+  --line: #32435e;
+  --ink: #f2f6ff;
+  --muted: #b3c3dd;
+  --accent: #385fc5;
+  --deep: #b3cdff;
+  --focus: #ffc997;
+  --nav: var(--surface);
+  --nav-active: var(--deep);
+  --nav-hover: #263757;
+  --nav-text: var(--muted);
+  --table: #17294b;
+  --table-edge: var(--line);
+  --brass: #ffae91;
+  --gold: #ffbf91;
+  --team-us: #aecaff;
+  --team-them: #ffb194;
+  --tint: #263b61;
+  --marker: #8bb4ff;
+  --track: #374966;
+}
+:root body {
+  font: 400 14px/1.45 var(--display);
+  -webkit-font-smoothing: antialiased;
+}
+:root .sidebar {
+  background: var(--surface);
+  box-shadow: none;
+}
+:root .sidebar .brand-mark,
+:root .sidebar .brand-mark img {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+:root .sidebar .brand > span:last-child {
+  font-size: 21px;
+  letter-spacing: -0.045em;
+  color: var(--ink);
+}
+:root .sidebar nav > .nav-item,
+:root .sidebar .app-tools-toggle {
+  gap: 8px;
+  font-weight: 550;
+  font-size: 14px;
+  color: var(--muted);
+  border-radius: 10px;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+:root .sidebar nav > .nav-item.active {
+  color: var(--deep);
+  background: var(--tint);
+  font-weight: 650;
+}
+:root .sidebar nav > .nav-item:hover,
+:root .sidebar .app-tools-toggle:hover {
+  background: var(--nav-hover);
+  color: var(--deep);
+}
+:root .sidebar #session-menu > summary {
+  color: var(--ink);
+  font-weight: 600;
+  background: var(--surface-raised);
+  padding-inline: 14px;
+}
+:root .sidebar #session-menu > summary::after {
+  color: var(--muted);
+  margin-left: 5px;
+}
+:root .sidebar .nav-count {
+  font-size: 12px;
+  min-width: 18px;
+  text-align: center;
+  background: var(--surface-raised);
+  color: var(--muted);
+  border-radius: 5px;
+  padding: 1px 4px;
+}
+:root :is(.button, .text-button, .close-button, input, select, textarea) {
+  font-family: var(--display);
+  letter-spacing: 0;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    color 0.15s;
+}
+:root .button,
+:root .text-button {
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 10px;
+}
+:root .button.primary:hover:not(:disabled),
+:root #table-coach-open:hover {
+  background: #234da9;
+  color: white;
+}
+:root .button.secondary {
+  border-color: var(--line);
+  color: var(--ink);
+}
+:root .button.secondary:hover:not(:disabled) {
+  color: var(--deep);
+  background: var(--tint);
+  border-color: var(--marker);
+}
+:root .text-button {
+  color: var(--deep);
+}
+:root :is(input, textarea, select):focus-visible,
+:root button:focus-visible,
+:root summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+:root dialog {
+  background: var(--surface);
+  box-shadow: 0 16px 70px #08163330;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 24px;
+  color: var(--ink);
+}
+:root dialog::backdrop {
+  background: #08163285;
+}
+:root dialog .dialog-heading {
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+:root dialog .dialog-heading h2 {
+  font: 680 21px/1.25 var(--display);
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+:root dialog .close-button {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--surface-raised);
+  border-color: transparent;
+  color: var(--muted);
+  padding: 0;
+}
+:root dialog .close-button:hover {
+  background: var(--tint);
+  color: var(--deep);
+}
+:root dialog label {
+  font-size: 14px;
+  color: var(--ink);
+}
+:root dialog :is(input:not([type="checkbox"], [type="radio"]), select) {
+  min-height: 40px;
+  padding-inline: 12px;
+}
+:root :is(.session-menu-items, .review-menu-items, .sidebar #tools-nav) {
+  padding: 10px;
+  box-shadow: 0 10px 38px #09193a24;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+:root
+  .session-menu-items
+  :is(.button, .text-button, #app-settings-open, .game-mode-bar button) {
+  padding: 9px 12px;
+  font-size: 14px;
+}
+:root
+  :is(
+    .advice-controls,
+    .help-copy,
+    .help-grid > .panel,
+    .history-panel,
+    .knowledge-toolbar,
+    .library-panel
+  ) {
+  border-radius: 16px;
+  background: var(--surface);
+  padding: clamp(16px, 2.4vw, 28px);
+  border: 1px solid var(--line);
+}
+:root #view-saved .library-panel {
+  max-width: 920px;
+  margin: clamp(12px, 4vh, 44px) auto;
+  box-shadow: var(--elevation);
+}
+:root .library-panel > .panel-heading h2 {
+  font-size: 24px;
+  letter-spacing: -0.04em;
+}
+:root #library-content .library-resume {
+  margin: 8px 0;
+  padding: 20px 22px;
+  background: var(--tint);
+  border: 0;
+  border-radius: 14px;
+  gap: 14px;
+}
+:root #library-content .library-resume h2 {
+  font: 660 19px/1.35 var(--display);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+:root #library-content .library-rows li {
+  padding: 18px 4px;
+}
+:root #library-content :is(.library-resume, .library-rows li) p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+:root #library-content .library-rows strong {
+  font-size: 16px;
+}
+:root .library-actions .button {
+  min-height: 38px;
+}
+
+/* Play and replay share one horizon. */
+:root body.live-mode #view-table .board-panel,
+:root body.analysis-mode .analysis-table-panel {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--elevation);
+  background: var(--surface);
+}
+:root .table-rail {
+  min-height: 60px;
+  padding: 10px 20px;
+  gap: 14px;
+}
+:root .table-rail #app-scoreline .scorebook-trigger > span {
+  font-size: 14px;
+  font-weight: 550;
+}
+:root .table-rail #app-scoreline .scorebook-trigger > .score-label {
+  font-size: 12px;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 650;
+}
+:root #app-scoreline .scorebook-trigger span:nth-child(2) strong {
+  color: var(--team-us);
+}
+:root #app-scoreline .scorebook-trigger span:nth-child(3) strong {
+  color: var(--team-them);
+}
+:root #app-scoreline .scorebook-trigger .match-total {
+  font-size: 13px;
+  color: var(--muted);
+}
+:root #app-scoreline .scorebook-trigger .score-disclosure {
+  color: var(--deep);
+}
+:root .table-rail #app-scoreline .scoreline-context {
+  color: var(--muted);
+  font-weight: 550;
+}
+:root .table-rail .table-contract .table-contract-trump strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+:root .table-rail #bot-show-declarations,
+:root .table-rail #app-pause {
+  font-size: 13px;
+  border-radius: 9px;
+  min-height: 34px;
+}
+:root #table-board #table-scene,
+:root #review-table #review-scene,
+:root #table-board .welcome-fan {
+  background: var(--table) url("/bay.svg") center bottom / 100% 100% no-repeat;
+}
+:root :is(#table-scene, #review-scene)::before,
+:root #table-board .welcome-fan::before {
+  display: none;
+}
+:root :is(#table-scene, #review-scene) .seat-cards i,
+:root .bot-mode #table-board .talon-card {
+  background-color: var(--card-back);
+  background-image:
+    linear-gradient(
+      45deg,
+      #a1baf144 25%,
+      transparent 25%,
+      transparent 75%,
+      #a1baf144 75%
+    ),
+    linear-gradient(
+      45deg,
+      #a1baf144 25%,
+      transparent 25%,
+      transparent 75%,
+      #a1baf144 75%
+    );
+  background-position:
+    0 0,
+    4px 4px;
+  background-size: 8px 8px;
+  border: 1px solid #d6e1f6;
+  box-shadow:
+    0 2px 6px #0e193949,
+    inset 0 0 0 2px var(--card-back);
+}
+:root :is(#table-board, #review-table) .seat .seat-identity {
+  text-shadow: 0 1px 4px #0a183b;
+}
+:root :is(#table-board, #review-table) .seat .seat-name {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+:root :is(#table-board, #review-table) .seat .seat-meta {
+  font-size: 13px;
+  color: #e3edff;
+}
+:root .trick-card-owner {
+  background: #142644;
+  color: white;
+  padding: 3px 7px;
+  border-radius: 6px;
+}
+:root body.live-mode #table-board > .hand-panel,
+:root body.analysis-mode #review-table > .analysis-hand-panel {
+  background: var(--surface);
+  border: 0;
+}
+:root #table-board > .hand-panel .panel-heading,
+:root #review-table .analysis-hand-heading {
+  max-width: 934px;
+  gap: 14px;
+}
+:root body.live-mode #view-table #turn-message {
+  font-size: 17px;
+  font-weight: 670;
+  letter-spacing: -0.025em;
+}
+:root body.live-mode #view-table .own-hand-turn #turn-message::before {
+  background: var(--hot);
+  width: 9px;
+  height: 9px;
+}
+:root #table-coach-open {
+  background: var(--tint);
+  color: var(--deep);
+  font-size: 14px;
+  padding: 6px 14px;
+  border-radius: 10px;
+}
+:root #table-board > .hand-panel .panel-heading > .advice-cue {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  text-align: left;
+}
+:root .advice-cue > svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  color: var(--deep);
+}
+:root .advice-cue strong {
+  font-size: 16px;
+  color: var(--ink);
+  letter-spacing: -0.025em;
+  line-height: 1.26;
+  font-weight: 670;
+}
+:root .advice-cue .advice-reason,
+:root .advice-metric span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.25;
+  margin-top: 3px;
+}
+:root .advice-cue .advice-metric {
+  padding-left: 16px;
+  margin-left: 4px;
+  border-left: 1px solid var(--line);
+}
+:root .advice-cue .advice-metric b {
+  font-weight: 700;
+  color: var(--deep);
+  font-size: 19px;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+:root #table-board .hand-panel .panel-heading:has(.advice-cue) {
+  margin: 0 auto 12px;
+  min-height: 48px;
+}
+:root body.live-mode #table-board #my-hand,
+:root body.analysis-mode #review-table #review-hand {
+  gap: clamp(5px, 0.8vw, 12px);
+}
+:root #my-hand .live-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: var(--hand-card-width);
+  min-width: 0;
+  gap: 0;
+  position: relative;
+}
+:root #my-hand .live-card .playing-card,
+:root #review-hand .playing-card {
+  border-radius: 7px;
+  box-shadow: 0 2px 5px #14264413;
+  border-color: #1a376c35;
+}
+:root #my-hand .live-card .playing-card.bot-recommended {
+  outline: 3px solid var(--marker);
+  outline-offset: 2px;
+}
+:root #my-hand .live-card .playing-card:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+:root #my-hand .live-card .playing-card.legal:hover {
+  translate: 0 -4px;
+  box-shadow: 0 7px 12px #11244422;
+  border-color: var(--marker);
+}
+:root #my-hand .live-card .card-odds {
+  font: 650 16px/1.15 var(--display);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  padding: 9px 5px 0;
+  min-height: 35px;
+}
+:root #my-hand .card-odds > i {
+  display: block;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--track);
+  overflow: hidden;
+  margin-top: 5px;
+}
+:root #my-hand .card-odds > i > i {
+  display: block;
+  background: var(--marker);
+  height: 100%;
+  border-radius: 4px;
+}
+:root #my-hand .card-odds[data-choice="other"] > i > i {
+  background: #899cb9;
+}
+:root #my-hand .live-card .card-odds[data-choice="close"],
+:root #my-hand .live-card .card-odds[data-choice="leader"] {
+  color: var(--deep);
+}
+:root #my-hand .card-odds strong {
+  font: inherit;
+}
+:root #my-hand .card-odds[data-choice="leader"] > i > i {
+  background: var(--accent);
+}
+:root .board-footer {
+  min-height: 32px;
+  padding: 4px 18px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+:root .bottom-bar,
+:root .bottom-bar #save-status {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Start, setup and replay */
+:root body.table-welcome #table-board #table-scene {
+  background: var(--surface);
+}
+:root #table-board .app-empty .welcome-actions h2 {
+  font-size: 30px;
+  font-weight: 680;
+  letter-spacing: -0.045em;
+  text-align: left;
+  line-height: 1.16;
+  color: var(--ink);
+  margin: 0 0 16px;
+}
+:root #table-board .app-empty .welcome-actions {
+  gap: 12px;
+}
+:root #table-board .app-empty .welcome-actions button {
+  font-size: 15px;
+  min-height: 44px;
+  border-radius: 11px;
+}
+:root #table-board .app-empty .welcome-actions button.primary {
+  background: var(--accent);
+  color: white;
+}
+:root #table-board .app-empty .welcome-actions button.secondary {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+:root #table-board .app-empty .welcome-actions button.secondary:hover {
+  background: var(--tint);
+}
+:root #table-board .app-empty .welcome-actions #app-empty-demo {
+  color: var(--deep);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+:root #table-board #app-empty-demo:focus-visible {
+  outline: 3px solid var(--focus);
+}
+:root #table-board .app-empty .welcome-progress {
+  color: var(--muted);
+}
+:root #table-board #table-scene .calling-sequence li {
+  background: #142c5270;
+  border-color: #aec9f139;
+  align-items: center;
+}
+:root #table-board #table-scene .calling-sequence li.calling-active,
+:root #table-board #table-scene .calling-sequence li.calling-called {
+  color: var(--turn);
+  background: #102549d9;
+  border-color: #efc582ad;
+}
+:root #table-phase-controls .bot-trump-head strong {
+  font-size: 19px;
+  letter-spacing: -0.025em;
+}
+:root
+  #table-phase-controls
+  .bot-trump-advice
+  .trump-choice-recommended:hover:not(:disabled) {
+  background: #234da9;
+}
+:root #table-phase-controls .bot-trump-advice :is(.trump-choice, #bot-pass) {
+  border-radius: 10px;
+  font-size: 14px;
+}
+:root #table-phase-controls #submit-play {
+  border-radius: 10px;
+}
+:root #table-phase-controls .input-panel :is(.mini-card, .tab) {
+  border-radius: 7px;
+}
+:root #table-phase-controls .input-panel .mini-card.selected {
+  background: var(--accent);
+  color: white;
+}
+:root #table-board .table-declaration-stage {
+  border-radius: 16px;
+  box-shadow: none;
+  padding: 18px 22px;
+}
+:root body.analysis-mode #review-content .analysis-score-strip {
+  border-radius: 14px;
+  padding-inline: 18px;
+}
+:root #review-content .analysis-toolbar h2 {
+  font-size: 21px;
+  letter-spacing: -0.035em;
+}
+:root body.analysis-mode .analysis-play-column .analysis-recorded {
+  background: var(--surface-raised);
+  color: var(--ink);
+  padding: 10px 18px;
+  gap: 8px;
+}
+:root #review-recorded-move strong {
+  font-size: 16px;
+  color: var(--ink);
+}
+:root #review-recorded-move .review-quality {
+  color: var(--deep);
+  font-size: 13px;
+  font-weight: 600;
+}
+:root body.analysis-mode #review-content #review-compare,
+:root #review-next.button.secondary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}
+:root .review-tricks .button {
+  border-radius: 8px;
+  min-height: 32px;
+}
+:root .review-tricks .button.is-current {
+  background: var(--tint);
+  border-color: var(--marker);
+  color: var(--deep);
+}
+:root body.analysis-mode #review-table .analysis-hand-heading h3 {
+  color: var(--ink);
+  font-weight: 620;
+}
+:root body.analysis-mode #review-table #review-hand .playing-card.selected {
+  outline: 3px solid var(--marker);
+  outline-offset: 2px;
+}
+:root #app-inspector .bot-advice-leader {
+  padding: 14px;
+  margin: 8px 0;
+  background: var(--tint);
+  border-radius: 12px;
+  color: var(--ink);
+}
+:root #table-inspector-sheet .bot-live-advice {
+  padding: 8px 0;
+}
+:root #table-inspector-sheet .bot-live-advice .button.full {
+  min-height: 42px;
+  background: var(--accent);
+  color: white;
+}
+:root #table-board .app-result .primary {
+  background: var(--accent);
+  color: white;
+}
+@media (min-width: 761px) {
+  :root body.table-welcome #view-table .board-panel {
+    width: min(100%, 900px);
+  }
+  :root #table-board #table-scene > .app-empty {
+    min-height: clamp(360px, 53dvh, 472px);
+  }
+  :root #table-board .app-empty > .welcome-actions {
+    padding: clamp(24px, 3vw, 52px);
+  }
+  :root #table-board .welcome-fan .playing-card {
+    border-radius: 9px;
+    box-shadow: 0 7px 18px #09173242;
+  }
+  :root #table-board .welcome-fan {
+    background-size: 152% 100%;
+    background-position: left bottom;
+  }
+  :root #table-board .welcome-fan .playing-card:first-child {
+    transform: translate(24px, 4px) rotate(-17deg);
+  }
+  :root #table-board .welcome-fan .playing-card:nth-child(2) {
+    transform: translateY(-13px);
+  }
+  :root #table-board .welcome-fan .playing-card:last-child {
+    transform: translate(-24px, 4px) rotate(17deg);
+  }
+}
+@media (min-width: 1101px) and (min-height: 751px) {
+  :root
+    #view-table
+    .board-panel:not(
+      :has(.app-empty, .calling-stage, .table-declaration-stage, .app-result)
+    ) {
+    height: min(100%, calc(100dvh - 128px), 710px);
+  }
+  :root body.live-mode #table-board #my-hand,
+  :root body.analysis-mode #review-table #review-hand {
+    --hand-card-width: clamp(86px, 11.1dvh, 104px);
+  }
+  :root body.live-mode #table-board > .hand-panel {
+    padding: 16px var(--gutter) 18px;
+  }
+  :root #table-phase-controls .bot-trump-advice {
+    width: min(100%, 922px);
+  }
+}
+@media (max-width: 1100px), (max-height: 750px) {
+  :root .table-rail {
+    min-height: 42px;
+    padding: 4px 10px;
+    gap: 8px;
+  }
+  :root .table-rail #app-scoreline .scorebook-trigger > span {
+    font-size: 12px;
+  }
+  :root .table-rail #app-scoreline .scorebook-trigger > .score-label {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  :root #table-board > .hand-panel .panel-heading {
+    gap: 8px;
+  }
+  :root #table-board > .hand-panel .panel-heading > .advice-cue {
+    gap: 8px;
+  }
+  :root #table-board .hand-panel .panel-heading:has(.advice-cue) {
+    min-height: 36px;
+    margin-bottom: 6px;
+  }
+  :root .advice-cue > svg {
+    width: 19px;
+    height: 19px;
+  }
+  :root .advice-cue strong,
+  :root body.live-mode #view-table #turn-message {
+    font-size: 14px;
+  }
+  :root .advice-cue .advice-reason,
+  :root .advice-metric span {
+    font-size: 12px;
+    margin: 0;
+  }
+  :root .advice-cue .advice-metric {
+    padding-left: 10px;
+  }
+  :root .advice-metric b {
+    font-size: 16px;
+  }
+  :root #my-hand .live-card .card-odds {
+    font-size: 14px;
+    padding: 5px 3px 0;
+    min-height: 28px;
+  }
+  :root .card-odds > i {
+    margin-top: 3px;
+  }
+  :root #table-coach-open {
+    min-height: 32px;
+    padding: 5px 12px;
+  }
+  :root .board-footer {
+    min-height: 28px;
+    padding-block: 2px;
+  }
+  :root body.analysis-mode .analysis-play-column .analysis-recorded {
+    padding: 6px 12px;
+  }
+  :root #review-recorded-move strong {
+    font-size: 14px;
+  }
+  :root :is(#table-board, #review-table) .seat .seat-name {
+    font-size: 13px;
+  }
+  :root :is(#table-board, #review-table) .seat .seat-meta {
+    font-size: 12px;
+  }
+  :root #table-board .table-declaration-stage {
+    padding: 12px;
+  }
+}
+@media (max-width: 760px) {
+  :root #table-board .app-empty .welcome-actions h2 {
+    font-size: 24px;
+    text-align: center;
+    margin: 0 0 6px;
+  }
+  :root #table-board .app-empty .welcome-actions {
+    background: var(--surface);
+    padding: 22px;
+  }
+  :root #table-board #table-scene > .app-empty {
+    padding: 0;
+    gap: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  :root #table-board #table-scene .app-empty .welcome-fan {
+    width: 100%;
+    margin: 0;
+    padding: 24px;
+    min-height: 160px;
+  }
+  :root .sidebar #session-menu > summary {
+    padding: 4px 10px;
+  }
+  :root body.live-mode #table-board #my-hand,
+  :root body.analysis-mode #review-table #review-hand {
+    gap: 6px 8px;
+    --hand-card-width: min(18vw, 8.2dvh, 71px);
+  }
+  :root #table-board .hand-panel .panel-heading:has(.advice-cue) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    width: 100%;
+    margin-bottom: 8px;
+  }
+  :root #table-board > .hand-panel .panel-heading > .advice-cue {
+    grid-row: 2;
+    grid-column: 1/-1;
+    justify-content: space-between;
+    background: var(--tint);
+    padding: 8px 10px;
+    border-radius: 10px;
+  }
+  :root .advice-cue .advice-metric {
+    border: 0;
+    text-align: right;
+    padding: 0;
+    flex: 0 1 48%;
+  }
+  :root .advice-cue .advice-reason,
+  :root .advice-cue > svg {
+    display: none;
+  }
+  :root .advice-cue .advice-metric b {
+    font-size: 16px;
+  }
+  :root #table-board #my-hand .live-card .card-odds {
+    font-size: 13px;
+    padding: 4px 3px 0;
+    min-height: 23px;
+  }
+  :root #table-board #my-hand .card-odds > i {
+    height: 3px;
+    margin-top: 3px;
+  }
+  :root #my-hand .live-card .playing-card {
+    border-radius: 5px;
+  }
+  :root #table-board #table-scene,
+  :root #review-table #review-scene {
+    background-size: 100% 100%;
+  }
+  :root :is(#table-board, #review-table) .seat .seat-name {
+    font-size: 12px;
+  }
+  :root :is(#table-board, #review-table) .seat .seat-meta {
+    font-size: 11px;
+  }
+  :root #view-saved .library-panel {
+    padding: 14px;
+  }
+  :root #library-content .library-resume {
+    padding: 14px;
+  }
+  :root #library-content .library-rows li,
+  :root #library-content .library-resume {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+  :root #library-content .library-actions {
+    justify-content: start;
+  }
+  :root #table-phase-controls .bot-trump-advice :is(.trump-choice, #bot-pass) {
+    font-size: 13px;
+  }
+  :root #table-board #table-scene .calling-sequence li {
+    justify-content: space-between;
+    gap: 8px;
+    background: #1025498a;
+    padding: 5px 9px;
+  }
+  :root #table-board #table-scene .calling-sequence li small {
+    margin-inline-start: auto;
+  }
+  :root body.analysis-mode .analysis-play-column .analysis-recorded {
+    padding: 8px 10px;
+  }
+  :root body.analysis-mode #review-content .analysis-score-strip {
+    padding-inline: 10px;
+  }
+  :root dialog {
+    padding: 16px;
+  }
+}
+
+/* Desktop application rail. The game stage occupies the rest of the window. */
+:root {
+  --rail: 92px;
+  --night: #132342;
+  --sky: #172748;
+  --dock: #f8f9fd;
+}
+:root[data-theme="dark"] {
+  --dock: #18243a;
+}
+:root .session-icon {
+  display: none;
+}
+:root .session-short {
+  display: none;
+}
+:root .sidebar .brand-mark,
+:root .sidebar .brand-mark img {
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+  border: 0;
+}
+:root .sidebar .nav-icon svg,
+:root .sidebar .app-tools-toggle svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:root .sidebar .nav-count {
+  display: none;
+}
+:root #table-board .app-empty .welcome-intro {
+  margin: -9px 0 14px;
+  max-width: 340px;
+  font: 400 16px/1.5 var(--display);
+  color: var(--muted);
+  text-align: left;
+}
+:root .sidebar .session-menu-items :is(.text-button, #app-settings-open) {
+  color: var(--ink);
+}
+:root #table-inspector-open {
+  color: var(--ink);
+}
+:root
+  body.live-mode
+  #view-table
+  .bottom-bar:not(:has(#next-deal:not([hidden]))) {
+  display: none;
+}
+:root body.live-mode #view-table .bottom-bar:has(#next-deal:not([hidden])) {
+  display: flex;
+  justify-content: center;
+  padding: 5px;
+}
+:root #bot-dialog .button.primary {
+  margin-top: 16px;
+  min-height: 44px;
+}
+:root .sidebar .brand .brand-sub {
+  display: none;
+}
+@media (min-width: 761px) {
+  :root body .sidebar,
+  :root body .sidebar:has(#session-menu:not([hidden])) {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--rail);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: var(--night);
+    border: 0;
+    border-right: 1px solid #ffffff0f;
+    color: white;
+    padding: 20px 9px 16px;
+    gap: 32px;
+    overflow: visible;
+    z-index: 60;
+  }
+  :root body .sidebar .brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    margin: 0;
+  }
+  :root body .sidebar .brand-mark,
+  :root body .sidebar .brand-mark img {
+    width: 46px;
+    height: 46px;
+  }
+  :root body .sidebar .brand > span:last-child {
+    color: white;
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -0.04em;
+  }
+  :root body .sidebar nav {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    width: 100%;
+    gap: 8px;
+    align-items: stretch;
+  }
+  :root body .sidebar nav > .nav-item,
+  :root body .sidebar .app-tools-toggle,
+  :root body .sidebar .sidebar-bottom #app-settings-open {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 10px 0;
+    gap: 6px;
+    min-height: 66px;
+    width: 100%;
+    margin: 0;
+    background: none;
+    color: #b8c6df;
+    border: 0;
+    border-radius: 14px;
+    box-shadow: none;
+    font: 550 13px/1.25 var(--display);
+    letter-spacing: 0;
+  }
+  :root body .sidebar .nav-icon,
+  :root body .sidebar .app-tools-toggle svg,
+  :root body .sidebar .sidebar-bottom #app-settings-open svg,
+  :root body .sidebar .nav-icon svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+    color: inherit;
+  }
+  :root body .sidebar nav > .nav-item.active {
+    background: #ffffff14;
+    color: #fff4ed;
+  }
+  :root body .sidebar nav > .nav-item.active .nav-icon {
+    color: #ff9978;
+  }
+  :root body .sidebar nav > .nav-item:hover,
+  :root body .sidebar .app-tools-toggle:hover,
+  :root body .sidebar .sidebar-bottom #app-settings-open:hover {
+    background: #ffffff20;
+    color: white;
+  }
+  :root body .sidebar .sidebar-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: auto 0 0;
+    border: 0;
+    width: 100%;
+  }
+  :root body .sidebar .sidebar-bottom:empty {
+    display: none;
+  }
+  :root body .sidebar #tools-nav {
+    position: fixed;
+    inset: min(295px, 32vh) auto auto calc(var(--rail) + 8px);
+    max-height: 62dvh;
+    overflow: auto;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  :root body .sidebar #tools-nav .nav-item {
+    color: var(--ink);
+    font-weight: 550;
+  }
+  :root body .sidebar #session-menu {
+    position: fixed;
+    top: 15px;
+    left: calc(var(--rail) + 20px);
+    right: auto;
+    isolation: isolate;
+  }
+  :root body .sidebar #session-menu > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    overflow: visible;
+    max-width: none;
+    padding: 8px 10px;
+    background: transparent;
+    color: #fff;
+    font-size: 15px;
+  }
+  :root body .sidebar #session-menu > summary:hover,
+  :root body .sidebar #session-menu[open] > summary {
+    background: #ffffff18;
+  }
+  :root #session-menu .session-icon {
+    display: block;
+    flex: none;
+  }
+  :root #session-menu #app-session-context {
+    max-width: clamp(115px, 14vw, 245px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+  }
+  :root #session-menu > summary::after {
+    display: none;
+  }
+  :root body .sidebar .session-menu-items {
+    left: 0;
+    right: auto;
+    top: calc(100% + 6px);
+    color: var(--ink);
+    min-width: 235px;
+  }
+  :root body .sidebar .session-menu-items .game-mode-bar button {
+    color: var(--muted);
+  }
+  :root body .sidebar .session-menu-items .game-mode-bar button.active {
+    color: var(--deep);
+  }
+  :root body main,
+  :root body.analysis-mode main {
+    width: calc(100% - var(--rail));
+    margin: 0 0 0 var(--rail);
+    padding: 24px clamp(20px, 3vw, 54px);
+  }
+  :root body.live-mode main {
+    margin: 0 0 0 var(--rail);
+    padding: 0;
+    width: calc(100% - var(--rail));
+    height: 100dvh;
+    max-width: none;
+  }
+  :root body.live-mode #view-table {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    gap: 0;
+    flex: 1 1 0%;
+  }
+  :root body.live-mode #view-table > .workspace,
+  :root body.live-mode #view-table .play-column {
+    flex: 1 1 0%;
+    min-height: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    align-items: stretch;
+  }
+  :root body.live-mode #view-table .play-column > .board-panel,
+  :root body.live-mode.table-welcome #view-table .play-column > .board-panel {
+    width: 100%;
+    max-width: none;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    max-height: none;
+    align-self: stretch;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+    background: var(--dock);
+  }
+  :root body.live-mode #view-table .table-rail {
+    background: var(--sky);
+    color: #fff;
+    border: 0;
+    padding: 12px 24px 6px calc(clamp(115px, 14vw, 245px) + 85px);
+    min-height: 66px;
+    gap: 12px;
+  }
+  :root .table-rail #app-scoreline .scorebook-trigger {
+    margin: auto;
+    gap: 12px;
+    padding: 4px 10px;
+  }
+  :root .table-rail #app-scoreline .scorebook-trigger:hover {
+    background: #ffffff14;
+  }
+  :root
+    body.live-mode
+    #view-table
+    .table-rail
+    #app-scoreline
+    :is(.scoreline-context, .scorebook-trigger > span),
+  :root body.live-mode .table-rail .table-contract .table-contract-trump span {
+    color: #c8d6ed;
+  }
+  :root
+    body.live-mode
+    #view-table
+    .table-rail
+    #app-scoreline
+    .scorebook-trigger
+    > span:not(.match-total, .score-label) {
+    color: white;
+  }
+  :root #app-scoreline .scorebook-trigger span:nth-child(2) strong {
+    color: #9edfff;
+    font-size: 24px;
+  }
+  :root #app-scoreline .scorebook-trigger span:nth-child(3) strong {
+    color: #ffab89;
+    font-size: 24px;
+  }
+  :root #view-table #app-scoreline .scorebook-trigger .match-total {
+    border-color: #ffffff30;
+  }
+  :root
+    body.live-mode
+    #view-table
+    .table-rail
+    #table-contract
+    .table-contract-trump
+    strong {
+    color: #fff;
+  }
+  :root
+    #view-table
+    .table-rail
+    :is(#table-inspector-open, #bot-show-declarations, #app-pause) {
+    padding: 7px 12px;
+    min-height: 34px;
+    background: #ffffff0b;
+    border: 1px solid #ffffff30;
+    color: #f0f5ff;
+    font-size: 13px;
+    font-weight: 550;
+    white-space: nowrap;
+  }
+  :root
+    #view-table
+    .table-rail
+    :is(#table-inspector-open, #bot-show-declarations, #app-pause):hover {
+    background: #ffffff20;
+  }
+  :root body.live-mode #view-table #table-board {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    flex: 1 1 auto;
+    overflow: visible;
+    background: var(--dock);
+  }
+  :root body.live-mode #view-table #table-board #table-scene {
+    flex: 1 1 auto;
+    min-height: 155px;
+    height: auto;
+    max-height: none;
+    align-items: center;
+    justify-content: center;
+  }
+  :root body.live-mode #table-board > .hand-panel {
+    background: var(--dock);
+    padding: clamp(14px, 2.4dvh, 26px) 20px clamp(18px, 3dvh, 34px);
+  }
+  :root body.live-mode #table-board #my-hand {
+    --hand-card-width: min(9.4vw, 11.7dvh, 112px);
+    gap: clamp(7px, 0.9vw, 14px);
+  }
+  :root #table-board > .hand-panel .panel-heading {
+    width: min(100%, 980px);
+    max-width: 980px;
+  }
+  :root body.live-mode #view-table #turn-message {
+    font-size: 19px;
+  }
+  :root #table-board .hand-panel .panel-heading:has(.advice-cue) {
+    margin-bottom: 18px;
+  }
+  :root #table-coach-open {
+    background: var(--accent);
+    color: white;
+    min-width: 94px;
+    min-height: 40px;
+  }
+  :root #table-coach-open::after {
+    content: " ↗";
+    margin-left: 4px;
+  }
+  :root .advice-cue strong {
+    font-size: 18px;
+  }
+  :root .advice-cue .advice-metric b {
+    font-size: 22px;
+  }
+  :root .advice-cue > svg {
+    width: 30px;
+    height: 30px;
+  }
+  :root #view-table .advice-cue .advice-reason,
+  :root #view-table .advice-metric span {
+    font-size: 14px;
+  }
+  :root body.live-mode #table-board #my-hand .live-card .card-odds {
+    font-size: 17px;
+    padding-top: 12px;
+  }
+  :root body.live-mode #view-table #table-scene .seat:is(.left, .right) {
+    top: 48%;
+  }
+  :root body.live-mode #view-table #table-scene .seat.left {
+    left: clamp(32px, 15%, 26vw);
+  }
+  :root body.live-mode #view-table #table-scene .seat.right {
+    right: clamp(32px, 15%, 26vw);
+  }
+  :root body.live-mode #view-table #table-scene .seat.top {
+    top: clamp(9px, 3dvh, 36px);
+  }
+  :root body.live-mode #view-table #table-scene .seat-name {
+    font-size: 16px;
+  }
+  :root body.live-mode #view-table #table-scene .seat-meta {
+    font-size: 13px;
+  }
+  :root body.live-mode #view-table #table-scene {
+    --trick-card-width: min(8vw, 10.4dvh, 110px);
+  }
+  :root #view-table #table-board #table-scene > .table-declaration-stage {
+    max-height: calc(100% - 18px);
+    padding: 16px 22px;
+  }
+  :root #view-table #table-board #table-scene > .calling-stage {
+    max-height: none;
+  }
+  :root #view-table #table-phase-controls {
+    background: var(--dock);
+    border-color: var(--line);
+  }
+  :root #table-phase-controls #bot-controls {
+    background: transparent;
+    padding: 16px 20px 24px;
+  }
+  :root #table-phase-controls .bot-trump-advice {
+    width: min(100%, 980px);
+  }
+  :root #table-phase-controls .bot-trump-advice :is(.trump-choice, #bot-pass) {
+    min-height: 44px;
+  }
+  :root body.live-mode #table-board:has(.calling-stage) > .hand-panel {
+    padding-bottom: 10px;
+  }
+  :root body.live-mode #view-table #table-scene > .app-result {
+    margin: auto;
+  }
+  :root body.live-mode #view-table #table-board:has(.app-empty) #table-scene {
+    background: var(--surface);
+    min-height: 100%;
+  }
+  :root body.live-mode #view-table #table-scene > .app-empty {
+    min-height: 100%;
+    height: 100%;
+    grid-template-columns: 1.15fr 1fr;
+  }
+  :root #table-board .app-empty .welcome-fan {
+    height: 100%;
+    background-size: auto 100%;
+    background-position: left bottom;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+  }
+  :root #table-board .app-empty .welcome-fan .playing-card {
+    width: min(12vw, 18dvh, 170px);
+    height: auto;
+    aspect-ratio: 5/7;
+    flex: none;
+  }
+  :root #table-board .app-empty > .welcome-actions {
+    padding: 24px 10%;
+    max-width: 560px;
+    margin: auto;
+  }
+  :root #table-board .app-empty .welcome-actions h2 {
+    font-size: clamp(30px, 3.8vw, 50px);
+    line-height: 1.12;
+    letter-spacing: -0.05em;
+  }
+  :root #table-board .app-empty .welcome-actions button {
+    min-height: 50px;
+  }
+  :root body.analysis-mode main {
+    padding: 12px 22px;
+  }
+  :root body.analysis-mode #view-review {
+    width: 100%;
+    max-width: 1280px;
+  }
+  :root body.analysis-mode #review-content {
+    max-height: none;
+  }
+  :root body.analysis-mode .analysis-play-column .analysis-timeline {
+    padding: 12px 18px;
+    background: var(--surface);
+    border-radius: 16px;
+  }
+  :root body.analysis-mode .analysis-table-panel .analysis-table-heading {
+    background: var(--sky);
+    color: #e1eaff;
+    border: none;
+    padding: 10px 20px;
+  }
+  :root body.analysis-mode .analysis-table-panel .analysis-table-heading span {
+    color: #e1eaff;
+  }
+  :root
+    body.analysis-mode
+    .analysis-table-panel
+    .analysis-table-heading
+    .pill.live {
+    color: var(--turn);
+  }
+  :root
+    body.analysis-mode
+    .analysis-table-panel
+    #review-table
+    .analysis-hand-panel {
+    background: var(--dock);
+  }
+  :root body.analysis-mode #review-content .analysis-score-strip {
+    background: transparent;
+    border: 0;
+    padding-inline: 4px;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1280px) {
+  :root #view-table .table-rail #app-scoreline .scorebook-trigger .match-total {
+    display: none;
+  }
+  :root body.live-mode #view-table .table-rail {
+    gap: 8px;
+    padding-right: 10px;
+  }
+  :root #view-table .table-rail #app-scoreline .scorebook-trigger {
+    gap: 8px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  :root {
+    --rail: 78px;
+  }
+  :root body .sidebar #session-menu {
+    position: static;
+    align-self: stretch;
+  }
+  :root body .sidebar #session-menu > summary {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-size: 12px;
+    gap: 6px;
+    padding: 8px 0;
+  }
+  :root #session-menu #app-session-context {
+    font-size: 0;
+    display: block;
+    width: 100%;
+    height: 16px;
+    position: absolute;
+    bottom: 23px;
+  }
+  :root #session-menu .session-short {
+    display: block;
+  }
+  :root body .sidebar #session-menu .session-menu-items {
+    position: fixed;
+    inset: auto auto 12px calc(var(--rail) + 6px);
+  }
+  :root body.live-mode #view-table .table-rail {
+    padding: 8px 10px;
+    min-height: 54px;
+  }
+  :root
+    #view-table
+    .table-rail
+    #app-scoreline
+    .scorebook-trigger
+    > .score-label,
+  :root #view-table .table-rail #table-contract .table-contract-trump > span {
+    display: none;
+  }
+  :root
+    #view-table
+    .table-rail
+    :is(#table-inspector-open, #bot-show-declarations, #app-pause) {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  :root #view-table .table-rail #app-scoreline .scorebook-trigger {
+    margin: 0;
+    padding: 0 4px;
+    gap: 7px;
+  }
+  :root #view-table .table-rail #app-scoreline .scorebook-trigger strong {
+    font-size: 19px;
+  }
+  :root body.live-mode #table-board #my-hand,
+  :root body.analysis-mode #review-table #review-hand {
+    --hand-card-width: min(9vw, 11dvh, 90px);
+    gap: 6px;
+  }
+}
+@media (min-width: 761px) and (max-height: 750px),
+  (min-width: 761px) and (max-width: 940px) {
+  :root body.live-mode #table-board > .hand-panel {
+    padding: 10px 12px 12px;
+  }
+  :root body.live-mode #view-table #table-scene .seat-name {
+    font-size: 13px;
+  }
+  :root body.live-mode #view-table #table-scene .seat-meta {
+    font-size: 12px;
+  }
+  :root body.live-mode #view-table #table-scene .seat.left {
+    left: 8%;
+  }
+  :root body.live-mode #view-table #table-scene .seat.right {
+    right: 8%;
+  }
+  :root body.live-mode #view-table #table-scene .seat.top {
+    top: 8px;
+  }
+  :root body.live-mode #view-table #table-scene {
+    --trick-card-width: min(9vw, 9dvh);
+  }
+  :root body.live-mode #view-table #turn-message {
+    font-size: 15px;
+  }
+  :root #table-board .hand-panel .panel-heading:has(.advice-cue) {
+    margin-bottom: 6px;
+  }
+  :root .advice-cue strong {
+    font-size: 15px;
+  }
+  :root .advice-cue .advice-metric b {
+    font-size: 17px;
+  }
+  :root .advice-cue > svg {
+    width: 20px;
+    height: 20px;
+  }
+  :root #view-table .advice-cue .advice-reason,
+  :root #view-table .advice-metric span {
+    font-size: 12px;
+  }
+  :root body.live-mode #table-board #my-hand .live-card .card-odds {
+    font-size: 14px;
+    padding-top: 6px;
+  }
+  :root #table-coach-open {
+    min-height: 33px;
+    min-width: 74px;
+    padding: 6px 9px;
+  }
+  :root #table-phase-controls #bot-controls {
+    padding-block: 8px 12px;
+  }
+  :root #table-phase-controls .bot-trump-advice :is(.trump-choice, #bot-pass) {
+    min-height: 36px;
+  }
+  :root body.analysis-mode main {
+    padding: 6px 12px;
+  }
+  :root body.analysis-mode .analysis-play-column .analysis-timeline {
+    padding: 5px 10px;
+  }
+  :root body .sidebar {
+    gap: 18px;
+    padding: 12px 6px;
+  }
+  :root body .sidebar nav {
+    gap: 4px;
+  }
+  :root body .sidebar nav > .nav-item,
+  :root body .sidebar .app-tools-toggle {
+    font-size: 12px;
+    min-height: 58px;
+  }
+}
+@media (max-width: 760px) {
+  :root body.live-mode:not(.table-welcome) main {
+    padding-top: 44px;
+    padding-inline: 0;
+  }
+  :root body.live-mode:not(.table-welcome) #view-table > .workspace,
+  :root body.live-mode:not(.table-welcome) #view-table .play-column {
+    flex: 1 0 auto;
+  }
+  :root body.live-mode:not(.table-welcome) #view-table .board-panel {
+    flex: 1 0 auto;
+    height: auto;
+    max-height: none;
+    min-height: min-content;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--dock);
+  }
+  :root body.live-mode:not(.table-welcome) #view-table #table-board {
+    flex: 1 0 auto;
+    height: auto;
+    min-height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  :root body.live-mode #view-table #table-board #table-scene {
+    flex: 1 0 auto;
+    min-height: 164px;
+    max-height: none;
+    height: auto;
+  }
+  :root
+    body.live-mode
+    #view-table
+    #table-board:has(.table-declaration-stage)
+    #table-scene {
+    min-height: 254px;
+  }
+  :root
+    body.live-mode
+    #view-table
+    #table-board
+    #table-scene
+    .table-declaration-stage {
+    max-height: 255px;
+  }
+  :root
+    body.live-mode
+    #view-table
+    #table-board:has(.calling-stage)
+    #table-scene {
+    min-height: 168px;
+  }
+  :root body.live-mode #view-table #table-board .hand-panel {
+    background: var(--dock);
+    padding: 10px 12px 14px;
+  }
+  :root body.live-mode #view-table #table-board .hand-panel .panel-heading {
+    min-height: 32px;
+  }
+  :root body.live-mode #view-table #table-board #my-hand {
+    --hand-card-width: min(18vw, 8dvh, 74px);
+    gap: 6px 9px;
+    min-height: 0;
+  }
+  :root body.live-mode #view-table #table-board #my-hand .live-card {
+    flex: 0 0 auto;
+    width: var(--hand-card-width);
+  }
+  :root body.live-mode #view-table #table-board #my-hand .playing-card {
+    width: 100%;
+    min-width: 0;
+  }
+  :root body.live-mode .sidebar #session-menu {
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 44px;
+    border-radius: 0;
+    background: var(--surface);
+    padding: 5px 12px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+  }
+  :root body.live-mode .sidebar #session-menu[hidden] {
+    display: none;
+  }
+  :root body.live-mode .sidebar #session-menu::before {
+    content: "Bela Lab";
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    background: url("/favicon.svg") no-repeat left center / 32px;
+    padding-left: 36px;
+    line-height: 34px;
+    margin-right: auto;
+  }
+  :root body.live-mode .sidebar #session-menu > summary {
+    max-width: 55vw;
+  }
+  :root body.live-mode .sidebar .session-menu-items {
+    right: 8px;
+  }
+  :root
+    #view-table
+    .table-rail
+    :is(#app-pause, #table-inspector-open, #bot-show-declarations) {
+    padding: 4px 8px;
+    font-size: 12px;
+    min-height: 29px;
+  }
+  :root #view-table .table-rail #bot-show-declarations {
+    display: inline-flex;
+  }
+  :root #view-table .table-rail .table-contract-trump > span {
+    display: none;
+  }
+  :root #view-table .table-rail {
+    padding-block: 3px 6px;
+    min-height: 0;
+    gap: 4px 7px;
+  }
+  :root #view-table .table-rail #app-scoreline .scorebook-trigger {
+    gap: 5px;
+  }
+  :root #view-table .table-rail #app-scoreline .scorebook-trigger strong {
+    font-size: 17px;
+  }
+  :root #view-table #table-phase-controls {
+    background: var(--dock);
+  }
+  :root body.analysis-mode #review-table #review-hand {
+    --hand-card-width: min(17vw, 7.55dvh, 68px);
+  }
+  :root body.analysis-mode #review-content .analysis-score-strip {
+    gap: 2px 6px;
+    padding-block: 4px;
+  }
+  :root body.analysis-mode #review-content .analysis-table-heading {
+    padding-block: 5px;
+  }
+  :root body.analysis-mode #review-content .analysis-recorded {
+    padding-block: 5px;
+  }
+}
+@media (max-width: 365px) {
+  :root #view-table .table-rail #bot-show-declarations {
+    display: none;
+  }
+  :root body.live-mode #view-table #table-board #my-hand {
+    --hand-card-width: min(17.6vw, 7.6dvh);
+    gap: 5px;
+  }
+  :root #view-table .table-rail #app-scoreline .scorebook-trigger .score-label {
+    display: none;
+  }
+}
+
+:root body.live-mode #view-table .table-rail #table-inspector-open {
+  display: inline-flex;
+  align-items: center;
+}
+:root body.live-mode #view-table #table-board #table-scene,
+:root body.analysis-mode #review-table #review-scene,
+:root #table-board .app-empty .welcome-fan {
+  background-color: var(--sky);
+  background-position: bottom center;
+  background-size: 100% auto;
+}
+:root #table-board .app-empty .welcome-fan {
+  position: relative;
+  background-size: 100% auto;
+  background-position: bottom center;
+}
+:root #table-board .welcome-fan .playing-card {
+  box-shadow: 0 10px 24px #08163359;
+}
+:root #table-board .app-empty .welcome-actions .button.primary:hover {
+  background: #254ca4;
+}
+:root #table-board .app-empty .welcome-actions .button {
+  transition:
+    background 0.16s,
+    translate 0.16s;
+}
+:root #table-board .app-empty .welcome-actions .button:hover {
+  translate: 0 -1px;
+}
+:root #table-board .app-empty .welcome-fan {
+  isolation: isolate;
+}
+:root #table-board .app-empty .welcome-fan::before {
+  display: block;
+  position: absolute;
+  inset: 0;
+  content: "";
+  z-index: -1;
+  mask-image: none;
+  background:
+    radial-gradient(circle at 23% 14%, #d1e4ff91 1px, transparent 1.6px),
+    radial-gradient(circle at 11% 22%, #d1e4ff98 1px, transparent 1.8px),
+    radial-gradient(circle at 80% 18%, #d1e4ffaa 1px, transparent 1.6px),
+    radial-gradient(circle at 65% 30%, #d1e4ff80 1px, transparent 2px),
+    radial-gradient(ellipse at 50% 45%, #4c70a930, transparent 60%);
+  pointer-events: none;
+}
+:root .advice-cue * {
+  text-wrap: balance;
+}
+:root #table-inspector-sheet #app-inspector .app-inspector-tabs {
+  padding: 0;
+}
+:root #table-inspector-sheet .bot-advice-leader {
+  border: 0;
+}
+:root #table-inspector-sheet .bot-live-advice {
+  border: 0;
+}
+:root .coach-list {
+  padding-top: 16px;
+  text-align: left;
+}
+:root .coach-list h3 {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 0 0 4px;
+}
+:root .coach-list p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+:root .coach-list ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:root .coach-list li {
+  display: grid;
+  grid-template-columns: 30px minmax(100px, 1fr) 35% 52px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--ink);
+}
+:root .coach-list li strong {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  font-size: 15px;
+  color: var(--deep);
+}
+:root .coach-list li > i {
+  display: block;
+  background: var(--track);
+  height: 5px;
+  border-radius: 4px;
+}
+:root .coach-list li > i > i {
+  height: 100%;
+  display: block;
+  background: var(--marker);
+  border-radius: 4px;
+}
+:root .coach-list li .playing-card {
+  width: 29px;
+  height: 41px;
+  opacity: 1;
+  border: 1px solid var(--line);
+  margin: 0;
+  cursor: default;
+}
+:root .coach-list li .playing-card span {
+  font-size: 10px;
+}
+:root
+  #app-pane-advice:has(.coach-list)
+  .bot-live-advice
+  > :is(.bot-advice-heading, .bot-advice-leader, .coach-options) {
+  display: none;
+}
+:root #app-pane-advice:has(.coach-list) #bot-controls {
+  padding-top: 0;
+}
+:root #app-pane-advice:has(.coach-list) .bot-live-advice {
+  margin-top: 0;
+}
+:root #table-inspector-sheet #app-pane-advice #bot-advice-deeper {
+  margin: 8px 0;
+  width: 100%;
+  min-height: 38px;
+}
+:root #live-details-dialog .model-notes {
+  margin-top: 14px;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+}
+:root #live-details-dialog .model-notes summary {
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--deep);
+  font-size: 14px;
+}
+:root #live-details-dialog .model-notes p {
+  margin-block: 10px;
+}
+@media (min-width: 761px) {
+  :root body .sidebar #session-menu #app-session-context {
+    color: inherit;
+  }
+  :root #view-table .table-rail #bot-show-declarations {
+    color: #f0f5ff !important;
+    background: #ffffff0b !important;
+    border-color: #ffffff30 !important;
+  }
+  :root #view-table .table-rail #bot-show-declarations:hover {
+    background: #ffffff20 !important;
+  }
+  :root
+    body.live-mode
+    #view-table
+    .table-rail
+    #app-scoreline
+    .scorebook-trigger {
+    margin: auto;
+    min-width: 0;
+  }
+  :root #view-table .table-rail #app-scoreline {
+    min-width: 0;
+    gap: 10px;
+  }
+  :root .table-rail .table-contract .table-contract-trump {
+    gap: 5px;
+  }
+  :root #view-table .table-rail :is(button, summary):focus-visible,
+  :root .sidebar > :is(nav, .sidebar-bottom) button:focus-visible {
+    outline-color: var(--turn);
+  }
+  :root body .sidebar #session-menu > summary {
+    color: #f2f6ff;
+  }
+  :root body .sidebar #session-menu > .session-menu-items {
+    max-height: calc(100dvh - 84px);
+    overflow: auto;
+  }
+  :root #table-phase-controls .input-panel #input-play {
+    width: min(100%, 980px);
+  }
+  :root #table-board .hand-panel .panel-heading:has(.advice-cue) {
+    min-height: 48px;
+  }
+  :root body.live-mode #view-table #table-scene:has(.calling-stage) {
+    padding: 0 12px;
+  }
+  :root #table-board .app-empty .welcome-fan .playing-card {
+    box-shadow: 0 12px 30px #040e2670;
+  }
+  :root
+    body.live-mode
+    #view-table
+    #table-board
+    #table-scene:has(.app-result)
+    .app-result {
+    background: #102242b3;
+    border-radius: 18px;
+    color: white;
+  }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  :root body .sidebar #session-menu > summary {
+    position: relative;
+  }
+  :root #session-menu #app-session-context {
+    height: 100%;
+    inset: 0;
+    max-width: none;
+    cursor: pointer;
+  }
+  :root #view-table .table-rail #app-scoreline .scorebook-trigger {
+    margin: 0;
+  }
+  :root #view-table .table-rail #app-scoreline .scorebook-trigger > span {
+    font-size: 12px;
+  }
+  :root #table-board .hand-panel .panel-heading:has(.advice-cue) {
+    min-height: 38px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1250px) {
+  :root #view-table .table-rail #app-scoreline .scorebook-trigger .score-label {
+    display: none;
+  }
+  :root .table-rail .table-contract .table-contract-trump > span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  :root #table-board .app-empty .welcome-intro {
+    font-size: 14px;
+    margin: 0;
+    text-align: center;
+  }
+  :root #table-board #table-scene .app-empty .welcome-fan {
+    background-size: 100% auto;
+  }
+  :root .coach-list li {
+    grid-template-columns: 27px 1fr 22% 43px;
+    gap: 7px;
+  }
+  :root .sidebar #session-menu #app-session-context {
+    color: var(--ink);
+  }
+  :root body.live-mode #view-table #table-board #table-scene,
+  :root body.analysis-mode #review-table #review-scene {
+    background-size: 100% auto;
+  }
+  :root body.live-mode #view-table #table-scene .seat:is(.left, .right) {
+    top: 48%;
+  }
+  :root
+    body.live-mode
+    #view-table
+    #table-board:has(.table-declaration-stage)
+    #table-scene {
+    min-height: 210px;
+  }
+  :root
+    #table-board
+    #table-scene
+    .table-declaration-stage
+    .declaration-card-row {
+    gap: 5px;
+  }
+  :root #table-board #table-scene .table-declaration-stage .input-hint {
+    margin-bottom: 0;
+  }
+  :root
+    body.live-mode
+    #view-table
+    #table-board
+    #my-hand
+    .live-card
+    .playing-card {
+    height: auto;
+    aspect-ratio: 5/7;
+  }
+}
+@media (max-width: 760px) and (max-height: 765px) {
+  :root body.live-mode #view-table #table-board #my-hand {
+    --hand-card-width: min(16vw, 7.5dvh);
+  }
+  :root body.live-mode #view-table #table-board #table-scene {
+    min-height: 128px;
+  }
+  :root body.live-mode #view-table #table-board .hand-panel {
+    padding-block: 6px 8px;
+  }
+  :root #table-board > .hand-panel .panel-heading > .advice-cue {
+    padding: 5px 8px;
+  }
+  :root #table-board .hand-panel .panel-heading:has(.advice-cue) {
+    margin-bottom: 4px;
+  }
+}
+
+@media (min-width: 761px) {
+  :root body.live-mode #view-table #table-inspector-sheet[open] {
+    margin: 0 0 0 auto;
+    inset: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: 0;
+    padding: 16px 24px 0;
+    box-shadow: -12px 0 42px #04133224;
+  }
+  :root body.live-mode #view-table #table-inspector-sheet #app-inspector {
+    max-height: none;
+    height: 100%;
+    overflow: auto;
+    padding-bottom: 16px;
+  }
+  :root #table-inspector-sheet .coach-list {
+    padding-top: 8px;
+  }
+  :root #table-inspector-sheet .coach-list li {
+    padding-block: 4px;
+  }
+  :root #table-inspector-sheet .coach-list li .playing-card {
+    width: 25px;
+    height: 35px;
+  }
+  :root
+    #table-inspector-sheet
+    #app-pane-advice:has(.coach-list)
+    #bot-live-advice {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 8px;
+    align-items: center;
+  }
+  :root
+    #table-inspector-sheet
+    #app-pane-advice:has(.coach-list)
+    #bot-live-advice
+    > * {
+    grid-column: 1/-1;
+  }
+  :root
+    #table-inspector-sheet
+    #app-pane-advice:has(.coach-list)
+    #bot-live-advice:has(#bot-advice-deeper)
+    > .button {
+    grid-column: auto;
+    min-height: 40px;
+    margin-block: 6px;
+  }
+}
+@media (min-width: 1101px) {
+  :root body .sidebar #session-menu > summary svg {
+    order: 1;
+    width: 17px;
+  }
+}
+@media (max-width: 760px) {
+  :root body.live-mode #view-table #table-inspector-sheet[open] {
+    max-height: 92dvh;
+    border-radius: 18px 18px 0 0;
+  }
+  :root body.live-mode #view-table #table-inspector-sheet #app-inspector {
+    max-height: calc(92dvh - 70px);
+    overflow: auto;
+  }
+  :root #table-inspector-sheet .coach-list li {
+    padding-block: 3px;
+  }
+}
